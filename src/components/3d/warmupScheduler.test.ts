@@ -75,6 +75,32 @@ describe('warmup scheduler', () => {
     }
   });
 
+  it('reads a moving deadline at each check, so finished steps keep a slow run going', async () => {
+    const { options, restore } = fixture(0);
+    // Each step takes 600ms and moves the deadline to 1000ms after it, past the first 1000ms.
+    let due = 1000;
+    const step = () => {
+      vi.advanceTimersByTime(600);
+      due = performance.now() + 1000;
+      return true;
+    };
+    const run = runWarmupSteps([step, step, step], { ...options, deadline: () => due });
+    await vi.advanceTimersByTimeAsync(100);
+    await run;
+    expect(performance.now()).toBeGreaterThan(1000);
+    expect(restore).toHaveBeenCalledOnce();
+    // Steps as slow that no longer move it run into the deadline as before.
+    const slow = () => {
+      vi.advanceTimersByTime(600);
+      return true;
+    };
+    const stalled = expect(
+      runWarmupSteps([slow, slow, slow], { ...options, deadline: () => due }),
+    ).rejects.toMatchObject({ reason: 'deadline' });
+    await vi.advanceTimersByTimeAsync(100);
+    await stalled;
+  });
+
   it('rejects superseded generations after an async boundary', async () => {
     const { options, isCurrent, restore } = fixture(0);
     const next = vi.fn(() => true);

@@ -1141,7 +1141,7 @@ try {
           if (m.type() === 'error') errors.push(m.text());
         });
         await page.goto(
-          `${url}?sound=off&quality&view=2d&resolution=fixed&frameRate=full${product ? '&warmup=split' : ''}`,
+          `${url}?sound=off&quality&view=2d&resolution=fixed&frameRate=full&warmup=${product ? 'split' : 'off'}`,
         );
         await page.getByRole('button', { name: '入室する', exact: true }).click();
         if (entry !== 'sauna') {

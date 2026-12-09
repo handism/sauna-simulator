@@ -151,8 +151,9 @@ test('2D while the body warms, then context loss while the garden warms, keep th
 test('a warmup past the time limit returns to 2D, and a retry prepares the scene', async ({ page }) => {
   test.setTimeout(150_000);
   const errors: string[] = [];
-  // Each step takes a second: the body's steps cannot finish within 30 s.
-  await page.addInitScript(() => Object.assign(window, { suiDrainMs: 1000 }));
+  // Each finished step moves the deadline on, so a slow warmup goes on: a step that itself takes
+  // longer than the 30 s limit is a stall.
+  await page.addInitScript(() => Object.assign(window, { suiDrainMs: 31_000 }));
   await enter(page, errors);
   await expect(page.getByRole('status')).toContainText('2Dで続けています', { timeout: 60_000 });
   await expect(scene(page)).toHaveCount(0);

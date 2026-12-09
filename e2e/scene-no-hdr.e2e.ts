@@ -148,7 +148,7 @@ for (const action of ['cancel', 'timeout'] as const) {
       await page.getByRole('button', { name: '入室する', exact: true }).click();
       const scene = page.locator('.sauna-3d-canvas');
       await expect.poll(() => bodyRequests).toBe(1);
-      await expect(page.getByRole('status')).toContainText('読み込み中');
+      await expect(page.getByRole('status')).toContainText(/3Dを(読み込み|準備)中/);
       const oldCanvas = await scene.locator('canvas').elementHandle();
       expect(oldCanvas).not.toBeNull();
       expect(
@@ -160,7 +160,7 @@ for (const action of ['cancel', 'timeout'] as const) {
       await chooseSceneSetting(page, '3Dの画質', 'high');
       await chooseSceneSetting(page, '3Dの時間帯', 'evening');
       await chooseSceneSetting(page, '3Dの時間帯', 'night');
-      await expect(page.getByRole('status')).toContainText('読み込み中');
+      await expect(page.getByRole('status')).toContainText(/3Dを(読み込み|準備)中/);
       if (action === 'cancel') await switchSceneMode(page, '2Dに切り替え');
       else {
         await expect(page.getByRole('status')).toContainText('2Dで続けています', { timeout: 35_000 });
@@ -381,7 +381,7 @@ for (const action of ['complete', 'cancel', 'timeout'] as const) {
       await expect(page.getByLabel(label)).toHaveValue(value);
       if (label === '3Dの画質') await expect(scene).toHaveAttribute('data-quality', value);
       await expect(scene).not.toHaveAttribute('data-load-ms');
-      await expect(page.getByRole('status')).toContainText('読み込み中');
+      await expect(page.getByRole('status')).toContainText(/3Dを(読み込み|準備)中/);
       expect(gardenRequests).toBe(0);
       samples.push(await scene.evaluate((element) => ({ ...(element as HTMLElement).dataset })));
     }
@@ -521,7 +521,7 @@ for (const action of ['complete', 'cancel', 'timeout', 'context-loss'] as const)
       await expect(scene).not.toHaveAttribute('data-load-ms');
       expect(gardenRequests).toBe(0);
     }
-    await expect(page.getByRole('status')).toContainText('読み込み中');
+    await expect(page.getByRole('status')).toContainText(/3Dを(読み込み|準備)中/);
     const held = await page.evaluate(() => {
       const { hold, pending, released } = (window as any).__noHdrParse;
       return { hold, pending, released };
@@ -676,7 +676,7 @@ for (const action of ['complete', 'cancel', 'context-loss'] as const) {
       await expect(scene).toHaveAttribute('data-garden', 'loading');
       expect(gardenRequests).toBe(1);
     }
-    await expect(page.getByRole('status')).toContainText('庭の木々を読み込み中');
+    await expect(page.getByRole('status')).toContainText(/庭の木々を(読み込み|準備)中/);
     expect(patchedChunks).toBe(1);
     if (action === 'complete') {
       await page.getByRole('button', { name: '水風呂へ', exact: true }).click();

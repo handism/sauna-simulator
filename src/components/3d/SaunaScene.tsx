@@ -289,10 +289,12 @@ export default function SaunaScene({
     setData('camera', reviewCamera ? 'review' : 'stage');
     // ?temporal=off draws each frame on its own (temporalAA.ts), for comparisons.
     const temporal = query.get('temporal') !== 'off';
-    // ?warmup=split spreads the first draws of the heavy programs over frames, drawing only into
-    // internal targets meanwhile (sceneWarmup.ts). A trial, not yet the default; it needs the HDR
-    // target, as a direct draw into the canvas would show partial images.
-    const warmupMode = query.get('warmup') === 'split' && output.hdr ? 'split' : 'off';
+    // The first draws of the heavy programs are spread over frames, drawing only into internal
+    // targets meanwhile (sceneWarmup.ts): without a Metal shader cache (a first visit, a browser or
+    // OS update) the single first draw held the page, 2D included, for about 15 s. The whole takes
+    // about a tenth longer (docs/3d-qa/compile-batches/). It needs the HDR target, as a direct draw
+    // into the canvas would show partial images. ?warmup=off draws all at once, for comparisons.
+    const warmupMode = query.get('warmup') !== 'off' && output.hdr ? 'split' : 'off';
     setData('warmup', warmupMode);
     // While warming the render loop, views and sizes wait; a quality or view chosen meanwhile
     // starts the warmup over for it (`settings` counts those).
@@ -616,7 +618,7 @@ export default function SaunaScene({
         // internal targets only. The audio, the metrics and the canvas see none of it (no setView()).
         // The lighting holds still meanwhile and the camera returns to where it was.
         let mirrorWarmups = 0;
-        const warm = async (root: THREE.Object3D, part: 'body' | 'garden', deadline: number) => {
+        const warm = async (root: THREE.Object3D, part: 'body' | 'garden', deadline: number | (() => number)) => {
           const generation = settings;
           const entry = stageRef.current;
           const saved = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov };
@@ -624,6 +626,12 @@ export default function SaunaScene({
           lighting.update(lightingTime(true), 0, true, targetRain(), targetSnow(), groundSnow(), indoor());
           warming = true;
           setData('warming', part);
+          // A finished step of the body is progress: the load's deadline counts from the last one,
+          // so a slow first compile goes on while a stalled one still fails. A step that itself
+          // outlasted the deadline is not (its synchronous wait kept the timers from firing).
+          const stepped = () => {
+            if (part === 'body' && performance.now() < lastProgress + LOAD_STALL_MS) progress('', 0);
+          };
           const run = startSceneWarmup(
             {
               renderer,
@@ -645,6 +653,7 @@ export default function SaunaScene({
                   // A state of its own each time: the mirror keeps no image from the warmup.
                   const drawn = mirror!.render(scene, camera, waterEffects.surface, [--mirrorWarmups]).rendered;
                   mirror!.drain();
+                  if (drawn) stepped();
                   return drawn;
                 }
                 try {
@@ -657,6 +666,7 @@ export default function SaunaScene({
                   shadowMask?.end();
                 }
                 output.drain();
+                stepped();
                 return true;
               },
             },
@@ -705,7 +715,7 @@ export default function SaunaScene({
           if (warmupMode !== 'split') break;
           const began = performance.now();
           try {
-            const result = await warm(scene, 'body', lastProgress + LOAD_STALL_MS);
+            const result = await warm(scene, 'body', () => lastProgress + LOAD_STALL_MS);
             setData('warmupSteps', String(result.steps));
             setData('warmupUndrawn', String(result.undrawn));
             setData('warmupMs', String(Math.round(performance.now() - began)));

@@ -7,8 +7,11 @@ export class WarmupInterrupted extends Error {
 
 export interface WarmupSchedule {
   signal: AbortSignal;
-  /** Absolute performance.now() deadline, retained across configuration restarts. */
-  deadline: number;
+  /**
+   * Absolute performance.now() deadline, retained across configuration restarts. A function is
+   * read at each check, for a deadline that moves on while the steps keep finishing.
+   */
+  deadline: number | (() => number);
   isCurrent: () => boolean;
   /** Restore CPU state even on failure; the owner must restore before disposing GL resources. */
   restore: () => void;
@@ -20,10 +23,11 @@ export interface WarmupSchedule {
  * This scheduler neither publishes ready nor assumes that executing a step prepared a group.
  */
 export async function runWarmupSteps(steps: Iterable<() => boolean>, options: WarmupSchedule) {
-  const { signal, deadline, isCurrent, restore, budgetMs = 50 } = options;
+  const { signal, isCurrent, restore, budgetMs = 50 } = options;
+  const deadline = () => (typeof options.deadline === 'function' ? options.deadline() : options.deadline);
   const check = () => {
     if (signal.aborted) throw new WarmupInterrupted('aborted');
-    if (performance.now() >= deadline) throw new WarmupInterrupted('deadline');
+    if (performance.now() >= deadline()) throw new WarmupInterrupted('deadline');
     if (!isCurrent()) throw new WarmupInterrupted('superseded');
   };
   const yieldToBrowser = () =>
@@ -44,7 +48,10 @@ export async function runWarmupSteps(steps: Iterable<() => boolean>, options: Wa
       try {
         check();
         // Also expires when rAF is suspended in a background tab.
-        expiry = setTimeout(() => finish(new WarmupInterrupted('deadline')), Math.max(0, deadline - performance.now()));
+        expiry = setTimeout(
+          () => finish(new WarmupInterrupted('deadline')),
+          Math.max(0, deadline() - performance.now()),
+        );
         frame = requestAnimationFrame(() => {
           frame = undefined;
           try {
@@ -66,7 +73,7 @@ export async function runWarmupSteps(steps: Iterable<() => boolean>, options: Wa
       }
     });
   try {
-    if (!Number.isFinite(deadline) || !Number.isFinite(budgetMs) || budgetMs < 0)
+    if (!Number.isFinite(deadline()) || !Number.isFinite(budgetMs) || budgetMs < 0)
       throw new Error('Invalid warmup schedule');
     check();
     let slice = performance.now();
