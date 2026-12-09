@@ -9,3 +9,5 @@
 - 3D用JavaScriptのimport拒否は `SceneModuleError` で通常のモデル／WebGL失敗と区別する。`React.lazy` とブラウザが失敗を保持するため、モードの再選択で復帰できるとは案内しない。2Dを継続しつつ「最初から再読み込み」を表示し、体験が初期化されることを明示する。ページ更新は利用者の押下時だけ。取得保留・タイムアウト・モデル失敗にはこの案内を出さず、従来の再試行を維持する。
 
 - 外気浴の2D用 `.aurora-container` は、3Dの `data-load-ms` が付いた準備完了時だけ非表示にする。時間帯ごとの3D照明を濃紺の全画面背景で覆わない。読み込み中・2D切り替え・失敗後は従来の背景へ戻す。`scene-aurora.e2e.ts` でこの境界と実コンテキスト喪失後の操作継続を検証する。
+
+- 読み込み中の状態表示は、`SaunaScene` の `onProgress`／`onGardenProgress` が渡す受信の割合を整数の%で出し、受信し終えた後は「準備中」にする。分母は `vite.config.ts` がビルド時に測った展開後のバイト数（`__MODEL_SIZES__`、`sceneAssets.ts` の `createDownloadProgress`）で、圧縮配信の `Content-Length` は使わない。取得するファイルを足したときは `sceneAssetFiles()` か庭の一覧（`SaunaScene.tsx`）にも足す。割合は `aria-hidden` で、状態の読み上げに含めない。

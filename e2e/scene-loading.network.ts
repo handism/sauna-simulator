@@ -104,13 +104,13 @@ for (const profile of profiles) {
       });
       const started = Date.now();
       await switchSceneMode(page, '3Dを試す');
-      await expect(page.getByRole('status')).toContainText('読み込み中');
+      await expect(page.getByRole('status')).toContainText(/3Dを(読み込み|準備)中/);
       // Wait for actual response bytes, not an artificially held request.
       if (profile.outcome === 'stall') await expect.poll(() => model().length, { timeout: 15_000 }).toBe(1);
       else await expect.poll(() => model()[0]?.receivedBytes ?? 0, { timeout: 15_000 }).toBeGreaterThan(0);
       await page.getByRole('button', { name: '水風呂へ', exact: true }).click();
       await expect(page.getByRole('heading', { name: '水風呂', exact: true })).toBeVisible();
-      await expect(page.getByRole('status')).toContainText('読み込み中');
+      await expect(page.getByRole('status')).toContainText(/3Dを(読み込み|準備)中/);
       if (profile.outcome === 'ready') {
         await expect(scene).toHaveAttribute('data-load-ms', /\d+/, { timeout: 90_000 });
         elapsedMs = Date.now() - started;

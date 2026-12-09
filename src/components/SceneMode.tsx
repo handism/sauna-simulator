@@ -112,6 +112,16 @@ const SEASON_VALUES = SEASON_OPTIONS.map(([value]) => value);
 const LIGHTING_VALUES = LIGHTING_OPTIONS.map(([value]) => value);
 const WEATHER_VALUES = WEATHER_OPTIONS.map(([value]) => value);
 const QUALITY_VALUES = QUALITY_OPTIONS.map(([value]) => value);
+/** Whole percents, rounded down so 100 means every byte has arrived. */
+const toPercent = (fraction: number | null) => (fraction === null ? null : Math.floor(fraction * 100));
+// The figure changes with each piece of a download: the status region would read every one aloud.
+function LoadPercent({ value }: { value: number }) {
+  return (
+    <span className="scene-status-percent" aria-hidden="true">
+      {` ${value}%`}
+    </span>
+  );
+}
 function ActiveScene({
   stage,
   enteredAt,
@@ -138,6 +148,10 @@ function ActiveScene({
   const failed = useCallback(() => setStatus('failed'), []);
   // The woodland foliage arrives after the scene is ready (SaunaScene).
   const [gardenLoading, setGardenLoading] = useState(false);
+  // Whole percents of the bytes received (null before the scene's downloads start, or unknown).
+  const [percent, setPercent] = useState<number | null>(null);
+  const [gardenPercent, setGardenPercent] = useState<number | null>(null);
+  const gardenProgress = useCallback((fraction: number | null) => setGardenPercent(toPercent(fraction)), []);
   const boundaryFailed = useCallback((error: Error) => {
     setStatus(error instanceof SceneModuleError ? 'reload-required' : 'failed');
   }, []);
@@ -157,7 +171,10 @@ function ActiveScene({
       progressRef.current = () => {};
     };
   }, [status, failed]);
-  const progress = useCallback(() => progressRef.current(), []);
+  const progress = useCallback((fraction: number | null) => {
+    progressRef.current();
+    setPercent(toPercent(fraction));
+  }, []);
   return (
     <>
       <div className="scene-3d-layer" style={{ opacity }}>
@@ -177,6 +194,7 @@ function ActiveScene({
                 onError={failed}
                 onGardenLoading={setGardenLoading}
                 onProgress={progress}
+                onGardenProgress={gardenProgress}
               />
             </Suspense>
           </SceneBoundary>
@@ -184,7 +202,10 @@ function ActiveScene({
       </div>
       <div className="scene-status" role="status">
         {status === 'loading' ? (
-          '3Dを読み込み中 · 2Dで体験を続けられます'
+          <>
+            {percent === 100 ? '3Dを準備中' : '3Dを読み込み中'}
+            {percent !== null && percent < 100 && <LoadPercent value={percent} />} · 2Dで体験を続けられます
+          </>
         ) : status === 'reload-required' ? (
           <>
             3Dの読み込みに失敗したため、2Dで続けています。3Dを再試行するには再読み込みが必要です。体験は最初からになります。
@@ -195,7 +216,10 @@ function ActiveScene({
         ) : status === 'failed' ? (
           '3Dを表示できないため、2Dで続けています'
         ) : gardenLoading ? (
-          'ドラッグ / スワイプで見回す · 庭の木々を読み込み中'
+          <>
+            ドラッグ / スワイプで見回す · {gardenPercent === 100 ? '庭の木々を準備中' : '庭の木々を読み込み中'}
+            {gardenPercent !== null && gardenPercent < 100 && <LoadPercent value={gardenPercent} />}
+          </>
         ) : (
           'ドラッグ / スワイプで見回す'
         )}

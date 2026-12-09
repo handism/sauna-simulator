@@ -26,8 +26,15 @@ import { createSeasonProbes, type ProbeSeason } from './seasonalProbes';
 import { createRain } from './rain';
 import { applyRainWetness, DECK_LEVEL, deckMirrorSurface } from './rainWetness';
 import { createFrameMetrics } from './frameMetrics';
-import { createModelFetch, fetchSceneAssets, MODEL_BASE, type ProbeFiles } from './sceneAssets';
-import { PROBE_SCENES, scenesBetween } from './probeScenes';
+import {
+  createDownloadProgress,
+  createModelFetch,
+  fetchSceneAssets,
+  MODEL_BASE,
+  sceneAssetFiles,
+  type ProbeFiles,
+} from './sceneAssets';
+import { PROBE_KINDS, PROBE_SCENES, probeSceneFile, scenesBetween } from './probeScenes';
 import { LOAD_STALL_MS } from './loadDeadline';
 import { attachLookControls } from './lookControls';
 import { disposeTree, exposePlungeSides, prepareModel } from './modelMaterials';
@@ -66,8 +73,13 @@ export interface SceneProps {
   onError: () => void;
   /** Whether the garden that follows the ready scene is still loading. */
   onGardenLoading?: (loading: boolean) => void;
-  /** Each piece of a download while loading (SceneMode.tsx counts its deadline from the last). */
-  onProgress?: () => void;
+  /**
+   * Each piece of a download while loading (SceneMode.tsx counts its deadline from the last), with
+   * the share of the scene's bytes received (null when unknown).
+   */
+  onProgress?: (fraction: number | null) => void;
+  /** Each piece of the garden's downloads after the ready scene, with the share of its bytes. */
+  onGardenProgress?: (fraction: number | null) => void;
 }
 
 const STEAM_LAYER = 1;
@@ -98,6 +110,7 @@ export default function SaunaScene({
   onError,
   onGardenLoading,
   onProgress,
+  onGardenProgress,
 }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
   // A ref: a new callback must not restart the scene.
@@ -109,6 +122,10 @@ export default function SaunaScene({
   useLayoutEffect(() => {
     progressRef.current = onProgress;
   }, [onProgress]);
+  const gardenProgressRef = useRef(onGardenProgress);
+  useLayoutEffect(() => {
+    gardenProgressRef.current = onGardenProgress;
+  }, [onGardenProgress]);
   const qualityRef = useRef(quality);
   const applyQualityRef = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
@@ -178,12 +195,19 @@ export default function SaunaScene({
     // A slow connection still loads while its downloads keep arriving; a stalled one fails.
     let timeout = window.setTimeout(fail, LOAD_STALL_MS);
     let lastProgress = performance.now();
-    const progress = () => {
-      if (ready || disposed || failed) return;
+    // The bytes of the files the scene needs before it draws, then of the garden's (after ready).
+    let download = createDownloadProgress([]);
+    const progress = (name: string, bytes: number) => {
+      if (disposed || failed) return;
+      download.add(name, bytes);
+      if (ready) {
+        gardenProgressRef.current?.(download.fraction());
+        return;
+      }
       lastProgress = performance.now();
       clearTimeout(timeout);
       timeout = window.setTimeout(fail, LOAD_STALL_MS);
-      progressRef.current?.();
+      progressRef.current?.(download.fraction());
     };
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(65, 1, 0.05, 250);
@@ -356,13 +380,9 @@ export default function SaunaScene({
       try {
         const get = createModelFetch(abort.signal, progress);
         // Only the probes of the time of day shown at first; the rest follow the ready scene.
-        const {
-          definition,
-          model,
-          probes: files,
-          deck,
-          room,
-        } = await fetchSceneAssets(get, scenesBetween(targetTime(), targetTime()));
+        const firstScenes = scenesBetween(targetTime(), targetTime());
+        download = createDownloadProgress(sceneAssetFiles(firstScenes));
+        const { definition, model, probes: files, deck, room } = await fetchSceneAssets(get, firstScenes);
         if (disposed || failed) return;
         probeFiles = files;
         // Throws on a layout mismatch before the model is parsed.
@@ -724,7 +744,15 @@ export default function SaunaScene({
           setData('garden', state);
           gardenLoadingRef.current?.(state === 'loading');
         };
+        download = createDownloadProgress([
+          ...PROBE_SCENES.filter((scene) => !files.loaded.has(scene)).flatMap((scene) =>
+            PROBE_KINDS.map((kind) => probeSceneFile(kind, scene)),
+          ),
+          IMPOSTOR_FILE,
+          'sauna-garden.glb',
+        ]);
         setGarden('loading');
+        gardenProgressRef.current?.(download.fraction());
         setData('probeScenes', PROBE_SCENES.filter((scene) => files.loaded.has(scene)).join());
         void (async () => {
           // The other times of day's probes first (about a third of the garden's size): a change of

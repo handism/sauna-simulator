@@ -1375,6 +1375,10 @@ h2:focus {
   color: var(--ink-strong);
   text-shadow: var(--text-shadow-status);
 }
+/* 桁が変わるたびに文字列の幅が揺れないよう、割合は等幅の数字にする */
+.scene-status-percent {
+  font-variant-numeric: tabular-nums;
+}
 .scene-status button {
   pointer-events: auto;
   margin-left: 8px;

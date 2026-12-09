@@ -31,6 +31,7 @@ vi.mock('./3d/SaunaScene', () => ({
     onError,
     onGardenLoading,
     onProgress,
+    onGardenProgress,
   }: SceneProps) {
     useEffect(() => {
       mountScene();
@@ -56,7 +57,11 @@ vi.mock('./3d/SaunaScene', () => ({
         </button>
         <button onClick={() => onGardenLoading?.(true)}>simulate garden request</button>
         <button onClick={() => onGardenLoading?.(false)}>simulate garden end</button>
-        <button onClick={() => onProgress?.()}>simulate download progress</button>
+        <button onClick={() => onProgress?.(null)}>simulate download progress</button>
+        <button onClick={() => onProgress?.(0.427)}>simulate scene at 42%</button>
+        <button onClick={() => onProgress?.(1)}>simulate scene downloaded</button>
+        <button onClick={() => onGardenProgress?.(0.351)}>simulate garden at 35%</button>
+        <button onClick={() => onGardenProgress?.(1)}>simulate garden downloaded</button>
       </>
     );
   },
@@ -113,8 +118,25 @@ describe('3D mode lifecycle', () => {
     fireEvent.click(screen.getByRole('button', { name: '3Dを試す' }));
     fireEvent.click(await screen.findByRole('button', { name: 'simulate garden request' }));
     expect(screen.getByRole('status')).toHaveTextContent('ドラッグ / スワイプで見回す · 庭の木々を読み込み中');
+    fireEvent.click(screen.getByRole('button', { name: 'simulate garden at 35%' }));
+    expect(screen.getByRole('status')).toHaveTextContent('ドラッグ / スワイプで見回す · 庭の木々を読み込み中 35%');
+    fireEvent.click(screen.getByRole('button', { name: 'simulate garden downloaded' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/^ドラッグ \/ スワイプで見回す · 庭の木々を準備中$/);
     fireEvent.click(screen.getByRole('button', { name: 'simulate garden end' }));
     expect(screen.getByRole('status')).toHaveTextContent(/^ドラッグ \/ スワイプで見回す$/);
+  });
+  it('shows the share of the scene downloaded, then that it is being prepared', async () => {
+    loading.hold = true;
+    render(<SceneMode audio={audio} stage="sauna" loylyEvents={new EventTarget()} />);
+    fireEvent.click(screen.getByRole('button', { name: '3Dを試す' }));
+    await screen.findByRole('button', { name: 'simulate scene at 42%' });
+    expect(screen.getByRole('status')).toHaveTextContent(/^3Dを読み込み中 · 2Dで体験を続けられます$/);
+    fireEvent.click(screen.getByRole('button', { name: 'simulate scene at 42%' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/^3Dを読み込み中 42% · 2Dで体験を続けられます$/);
+    // The figure is not read aloud with each piece of the download.
+    expect(screen.getByRole('status').querySelector('[aria-hidden="true"]')).toHaveTextContent('42%');
+    fireEvent.click(screen.getByRole('button', { name: 'simulate scene downloaded' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/^3Dを準備中 · 2Dで体験を続けられます$/);
   });
   it('consumes live loyly once and never replays events across modes or stages', async () => {
     const events = new EventTarget();

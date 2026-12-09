@@ -4,6 +4,7 @@ import type { WaterDefinition } from './waterEffects';
 import type { DeckIrradianceHeader } from './deckIrradiance';
 import type { RoomIrradianceHeader } from './roomIrradiance';
 import {
+  PROBE_KINDS,
   PROBE_SCENES,
   placeProbeScene,
   probeSceneFile,
@@ -27,19 +28,22 @@ export interface ProbeData {
 
 export const MODEL_BASE = `${import.meta.env.BASE_URL}models/`;
 
+/** Hears each piece of a body as it arrives: the file's name and the piece's bytes (0 for the headers). */
+export type DownloadListener = (name: string, bytes: number) => void;
+
 /**
  * Fetches a file of public/models/; a failed response throws. onProgress hears each piece of a
  * body as it arrives (the load's deadline counts from the last one, SceneMode.tsx).
  */
-export function createModelFetch(signal: AbortSignal, onProgress?: () => void) {
+export function createModelFetch(signal: AbortSignal, onProgress?: DownloadListener) {
   return (name: string) =>
     fetch(`${MODEL_BASE}${name}`, { signal }).then((response) => {
       if (!response.ok) throw Error(name);
       if (!onProgress || !response.body) return response;
-      onProgress();
+      onProgress(name, 0);
       const counted = new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) {
-          onProgress();
+          onProgress(name, chunk.byteLength);
           controller.enqueue(chunk);
         },
       });
@@ -48,6 +52,50 @@ export function createModelFetch(signal: AbortSignal, onProgress?: () => void) {
         headers: response.headers,
       });
     });
+}
+
+/** Unpacked bytes of each file of public/models/, measured by the build (vite.config.ts). */
+const MODEL_SIZES: Readonly<Record<string, number>> = typeof __MODEL_SIZES__ === 'undefined' ? {} : __MODEL_SIZES__;
+
+/**
+ * The share of the given files' bytes received so far (0〜1), or null when none of their sizes is
+ * known. The sizes come from the build: Content-Length is the compressed size where the host
+ * compresses. Bytes of other files are not counted; a file never exceeds its size.
+ */
+export function createDownloadProgress(
+  names: readonly string[],
+  sizes: Readonly<Record<string, number>> = MODEL_SIZES,
+) {
+  const expected = new Map(names.filter((name) => sizes[name] > 0).map((name) => [name, sizes[name]]));
+  const total = [...expected.values()].reduce((sum, size) => sum + size, 0);
+  const received = new Map<string, number>();
+  let loaded = 0;
+  return {
+    add(name: string, bytes: number) {
+      const size = expected.get(name);
+      if (size === undefined) return;
+      const before = received.get(name) ?? 0;
+      const after = Math.min(size, before + bytes);
+      received.set(name, after);
+      loaded += after - before;
+    },
+    fraction: () => (total > 0 ? loaded / total : null),
+  };
+}
+
+/** The files fetchSceneAssets fetches with the probes of the given scenes. */
+export function sceneAssetFiles(scenes: readonly ProbeScene[] = PROBE_SCENES) {
+  return [
+    'sauna.scene.json',
+    'sauna.glb',
+    'irradiance.json',
+    'reflection.json',
+    'deck-irradiance.json',
+    'deck-irradiance.bin',
+    'room-irradiance.json',
+    'room-irradiance.bin',
+    ...scenes.flatMap((scene) => PROBE_KINDS.map((kind) => probeSceneFile(kind, scene))),
+  ];
 }
 
 /**
