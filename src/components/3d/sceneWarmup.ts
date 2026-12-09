@@ -23,6 +23,8 @@ export interface SceneWarmupResult {
   groups: number;
   /** Groups a pass could draw that none did in any view (outside every frustum, say). */
   undrawn: number;
+  /** Milliseconds from each view's first step to the next view's (or the end), in view order. */
+  viewMs: number[];
 }
 
 /**
@@ -45,6 +47,7 @@ export function startSceneWarmup<View>(
   const hooked: [THREE.Object3D, boolean, THREE.Object3D['onBeforeRender']][] = [];
   let pass: WarmupPass | null = null;
   let steps = 0;
+  const viewStarts: number[] = [];
   let restored = false;
   const showOnly = (shown: readonly THREE.Material[]) => {
     for (const material of hidden) material.visible = shown.includes(material);
@@ -78,6 +81,7 @@ export function startSceneWarmup<View>(
   };
   function* plan(): Generator<() => boolean> {
     for (const view of views) {
+      viewStarts.push(performance.now());
       // Materials hidden for an earlier view are shown again unless this view splits them too.
       showOnly([...hidden]);
       hidden.clear();
@@ -120,10 +124,14 @@ export function startSceneWarmup<View>(
       }
     }
   }
-  const finished = runWarmupSteps(plan(), { ...schedule, restore }).then((): SceneWarmupResult => ({
-    steps,
-    groups: needs.size,
-    undrawn: [...needs.keys()].filter((key) => !done(key)).length,
-  }));
+  const finished = runWarmupSteps(plan(), { ...schedule, restore }).then((): SceneWarmupResult => {
+    const end = performance.now();
+    return {
+      steps,
+      groups: needs.size,
+      undrawn: [...needs.keys()].filter((key) => !done(key)).length,
+      viewMs: viewStarts.map((start, i) => Math.round((viewStarts[i + 1] ?? end) - start)),
+    };
+  });
   return { finished, restore };
 }

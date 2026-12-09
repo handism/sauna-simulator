@@ -114,10 +114,11 @@ export function createPlanarReflection(
   // deck's planks lie in their mirror's plane) rather than a surface hidden while drawing.
   clip = level,
 ) {
-  // Two samples: the leaf cards' alpha to coverage (leafCluster.ts) needs some to keep soft
-  // edges in the reflection (none cuts them hard), and two keep it close to four at half the
-  // memory (docs/3d-qa/mirror-msaa/).
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
+  // Four samples, as the main pass (hdrOutput.ts): ANGLE Metal makes a pipeline per program and
+  // sample count, so the mirror then shares the main pass's instead of making its own on a first
+  // visit (about 8 s of the standard quality's 23 s warmup, docs/3d-qa/mirror-samples/). Two
+  // samples saved memory (docs/3d-qa/mirror-msaa/); none cuts the leaf cards' edges hard.
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   uniforms.suiMirror.value = target.texture;
   const camera = new THREE.PerspectiveCamera();
   camera.layers.enable(MIRROR_LAYER);
