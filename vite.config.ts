@@ -86,6 +86,17 @@ export default defineConfig({
   define: { __MODEL_SIZES__: JSON.stringify(modelSizes()) },
   build: {
     chunkSizeWarningLimit: LAZY_3D_CHUNK_LIMIT_KB,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Three.js の本体（約0.6MB）は3Dのコードより更新がずっと少ないので別チャンクにし、
+          // 3Dのコードを変えた配信でも再訪問時はブラウザのキャッシュから読ませる。
+          // GLTFLoader（examples）と meshoptimizer は SaunaScene チャンクに残す：検証
+          // （e2e/scene-no-hdr.e2e.ts）がそのチャンクの `decodeGltfBufferAsync(...).then(` を書き換える。
+          groups: [{ name: 'three', test: /[\\/]node_modules[\\/]three[\\/]build[\\/]/ }],
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

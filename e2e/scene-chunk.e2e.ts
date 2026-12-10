@@ -2,6 +2,8 @@ import { switchSceneMode } from './settings-controls';
 import { expect, test } from '@playwright/test';
 
 const chunkPath = /\/assets\/SaunaScene-[^/]+\.js$/;
+// Three.js itself is a separate chunk that only the 3D module imports (vite.config.ts).
+const threeChunkPath = /\/assets\/three-[^/]+\.js$/;
 
 test('a failed 3D module explains restart and recovers after explicit reload', async ({ page }, info) => {
   let attempts = 0;
@@ -45,7 +47,9 @@ test('2D entry does not request the 3D module or model', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'サウナルーム' })).toBeVisible();
   await page.getByRole('button', { name: '水風呂へ', exact: true }).click();
   await expect(page.getByRole('heading', { name: '水風呂', exact: true })).toBeVisible();
-  expect(requests.filter((path) => chunkPath.test(path) || path.includes('/models/'))).toEqual([]);
+  expect(
+    requests.filter((path) => chunkPath.test(path) || threeChunkPath.test(path) || path.includes('/models/')),
+  ).toEqual([]);
   await expect(page.locator('.sauna-3d-canvas')).toHaveCount(0);
 });
 
