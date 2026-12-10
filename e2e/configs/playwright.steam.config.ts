@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { fromRoot } from '../../playwright.config';
 import gpu from './playwright.gpu.config';
 
 // The room's steam and the heat haze (steam-haze.gpu.ts). STEAM_BASELINE_DIST serves the build
@@ -9,7 +10,7 @@ const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 export default defineConfig({
   ...gpu,
   testMatch: '**/steam-haze.gpu.ts',
-  outputDir: `test-results/steam-${process.env.STEAM_RUN ?? 'after1'}`,
+  outputDir: fromRoot(`test-results/steam-${process.env.STEAM_RUN ?? 'after1'}`),
   use: { ...gpu.use, reducedMotion: 'no-preference' },
   webServer: {
     ...(Array.isArray(gpu.webServer) ? gpu.webServer[0] : gpu.webServer),

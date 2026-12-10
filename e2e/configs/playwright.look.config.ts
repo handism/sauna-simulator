@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { fromRoot } from '../../playwright.config';
 import gpu from './playwright.gpu.config';
 import visual from './playwright.visual.config';
 const cost = process.env.LOOK_COST === '1';
@@ -12,7 +13,7 @@ const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 export default defineConfig({
   ...base,
   testMatch: cost ? '**/frame-cost.gpu.ts' : '**/look-fixes.visual.ts',
-  outputDir: `test-results/look-${cost ? 'cost-' : ''}${process.env.LOOK_RUN ?? 'after1'}`,
+  outputDir: fromRoot(`test-results/look-${cost ? 'cost-' : ''}${process.env.LOOK_RUN ?? 'after1'}`),
   webServer: {
     ...(Array.isArray(base.webServer) ? base.webServer[0] : base.webServer),
     command: `bun run preview -- ${baseline ? `--outDir ${quote(baseline)} ` : ''}--host 127.0.0.1 --port 4175 --strictPort`,
