@@ -122,6 +122,8 @@ test('capture all seated views for manual geometry and lighting review', async (
               'src/components/3d/shadowMask.ts',
               'src/components/3d/SaunaScene.tsx',
               'src/components/3d/gardenDetails.ts',
+              'src/components/3d/gardenGrounding.ts',
+              'src/components/3d/gardenRidge.ts',
               'src/components/3d/woodlandCrowns.ts',
               'src/components/3d/modelMaterials.ts',
               'src/components/3d/crownNormals.ts',

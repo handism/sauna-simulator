@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import {
-  addGardenDetails,
-  rockGeometry,
-  SANDAL_STRAP,
-  settleTerraceProps,
-  soleFrame,
-  tuckGrassBehindBoulders,
-} from './gardenDetails';
+import { addGardenDetails, rockGeometry } from './gardenDetails';
+import { SANDAL_STRAP, settleTerraceProps, soleFrame, tuckGrassBehindBoulders } from './gardenGrounding';
 import { FOOTLIGHT_DIRECTION, FOOTLIGHTS } from './lighting';
 import { disposeTree, prepareModel } from './modelMaterials';
 
