@@ -90,7 +90,8 @@ describe('scene warmup', () => {
       'water:main:rail',
     ]);
     expect(own).toHaveBeenCalledTimes(2);
-    expect(result).toEqual({ steps: 12, groups: 3, undrawn: 0 });
+    expect(result).toMatchObject({ steps: 12, groups: 3, undrawn: 0 });
+    expect(result.viewMs).toHaveLength(2);
   });
 
   it('restores visibility and render callbacks, leaving originally hidden materials alone', async () => {
@@ -122,7 +123,8 @@ describe('scene warmup', () => {
     mirrorInSight.water = false;
     const result = await startSceneWarmup(target, schedule()).finished;
     expect(log.filter((entry) => entry.startsWith('water:'))).toEqual(['water:main:', 'water:main:']);
-    expect(result).toEqual({ steps: 8, groups: 2, undrawn: 1 });
+    expect(result).toMatchObject({ steps: 8, groups: 2, undrawn: 1 });
+    expect(result.viewMs).toHaveLength(2);
   });
 
   it('rejects missing program metadata and an abort mid-run, restoring before it settles', async () => {

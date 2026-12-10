@@ -719,6 +719,7 @@ export default function SaunaScene({
             setData('warmupSteps', String(result.steps));
             setData('warmupUndrawn', String(result.undrawn));
             setData('warmupMs', String(Math.round(performance.now() - began)));
+            setData('warmupViewMs', result.viewMs.join());
             break;
           } catch (error) {
             if (disposed || failed) return;
