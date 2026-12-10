@@ -63,14 +63,6 @@ jobs:
       - name: Browser test (2D does not fetch 3D)
         run: bunx playwright test e2e/scene-chunk.e2e.ts --grep "2D entry does not request"
 
-      # 3Dが読み込まれて描画まで進むこと（モジュール・シェーダーのリンク・モデルの解析の失敗で
-      # 2Dへ戻らないこと）だけを、GPUのないランナーでソフトウェア描画（SwiftShader）により確かめる。
-      # 画質・性能の検証ではない（e2e/scene-smoke.e2e.ts）。
-      - name: Browser test (3D smoke, software rendering)
-        run: bunx playwright test e2e/scene-smoke.e2e.ts
-        env:
-          SMOKE_SWIFTSHADER: '1'
-
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-// The smallest check that the 3D scene still loads and draws, light enough for CI without a GPU:
-// `SMOKE_SWIFTSHADER=1` renders WebGL in software (SwiftShader). It fails where a real visit would
-// silently fall back to 2D: a module that throws, a shader that no longer links, a model that no
-// longer parses. It is not an image or performance check.
+// The smallest check that the 3D scene still loads and draws: it fails where a real visit would
+// silently fall back to 2D (a module that throws, a shader that no longer links, a model that no
+// longer parses). It is not an image or performance check. With a GPU it also walks the stages.
 //
-// In software a frame takes seconds, so the split warmup (one view and program group per step) does
-// not finish within minutes and a click waits for frames: the software run prepares in one go
-// (?warmup=off) and stops at the first drawn frame. With a GPU it also walks the stages.
+// `SMOKE_SWIFTSHADER=1` renders WebGL in software (SwiftShader). A frame there takes seconds, so the
+// split warmup (one view and program group per step) does not finish within minutes and a click
+// waits for frames: the software run prepares in one go (?warmup=off) and stops at the first drawn
+// frame. It is not run in CI: GitHub's runner took about 4.5 minutes to get ready and then fell back
+// to 2D under the production load limit (30 s after the last download).
 const software = process.env.SMOKE_SWIFTSHADER === '1';
 test.use({
   launchOptions: { args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [] },
