@@ -22,7 +22,7 @@ const inputHashes = Object.fromEntries(
       .filter((name) => /\.tsx?$/.test(name))
       .map((name) => `src/components/3d/${name}`),
     'src/components/SceneMode.tsx',
-    'playwright.visual.config.ts',
+    'e2e/configs/playwright.visual.config.ts',
     'playwright.config.ts',
     'e2e/scene-capture.ts',
     'e2e/settings-controls.ts',

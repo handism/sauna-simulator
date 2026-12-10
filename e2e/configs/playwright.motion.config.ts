@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import base from './playwright.config';
+import base, { fromRoot } from '../../playwright.config';
 
 const browserName = process.env.MOTION_BROWSER ?? 'chromium';
 if (browserName !== 'chromium' && browserName !== 'webkit') throw Error('Invalid MOTION_BROWSER');
@@ -7,7 +7,7 @@ if (browserName !== 'chromium' && browserName !== 'webkit') throw Error('Invalid
 export default defineConfig(base, {
   testMatch: '**/*.motion.ts',
   timeout: 300_000,
-  outputDir: 'test-results/motion',
+  outputDir: fromRoot('test-results/motion'),
   use: {
     browserName,
     channel: browserName === 'chromium' ? 'chrome' : undefined,
