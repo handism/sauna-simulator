@@ -62,7 +62,7 @@ for (const { stage, minute, from } of conditions) {
         'src/components/3d/planarReflection.ts',
         'src/hooks/useSaunaSession.ts',
         'e2e/auto-lighting.motion.ts',
-        'playwright.motion.config.ts',
+        'e2e/configs/playwright.motion.config.ts',
         'public/models/sauna.scene.json',
         'public/models/sauna.glb',
         'public/models/sauna-garden.glb',
