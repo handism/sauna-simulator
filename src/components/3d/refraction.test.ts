@@ -185,6 +185,12 @@ describe('refraction', () => {
     // The view's extra depth absorption and the light scattered by the water (VIEW_DEPTH).
     expect(THREE.ShaderChunk.opaque_fragment).toContain(`- ${VIEW_DEPTH.scatter.toFixed(3)} * vSuiWaterPath`);
     expect(THREE.ShaderChunk.opaque_fragment).toContain((WATER_ABSORPTION[0] + VIEW_DEPTH.absorption[0]).toFixed(5));
+    // The scattered light is the water's own glow from the light coming down there (the water probes),
+    // not the brightness of what is seen: the dark joints fade with the path as the tiles do.
+    expect(THREE.ShaderChunk.opaque_fragment).toContain('suiWaterGlowIrradiance( suiWorldPosition ) * RECIPROCAL_PI');
+    // Deeper water is darker: red goes first, and the glow stays well under the tiles' light.
+    expect(VIEW_DEPTH.absorption[0]).toBeGreaterThan(VIEW_DEPTH.absorption[1]);
+    for (const c of VIEW_DEPTH.color) expect(c).toBeLessThan(0.2);
   });
 
   it('preserves normalized interleaved int8 normals through transformed underwater cuts', () => {

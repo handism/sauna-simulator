@@ -123,12 +123,14 @@ export const WATER_ABSORPTION = [0.57, 0.84, 0.78].map((c) => 0.12 * (1 - c));
 /**
  * Not in the source: the source water is nearly clear (a meter takes 5% of the red), so the plunge
  * read as a lit swimming pool with no depth. The view through it also loses this much per meter
- * (deeper water turns darker and greener) and gains light scattered by the water, from the
- * brightness of what is seen (`scatter` per meter towards `color` times its luminance), which
- * softens the tiles and their joints with the length of the path. Only the view: the light paths
- * (waterBottom.ts) keep the source's absorption.
+ * (deeper water turns darker and greener) and gains the water's own glow over the path: the light
+ * coming down at the point (the water probes, upward) scattered back, `scatter` per meter toward
+ * `color` times it. Until 2026-12-12 the glow followed the brightness of what was seen (0.2 per
+ * meter toward [0.26, 0.62, 0.56] of its luminance), so the dark joints gained none and the floor
+ * read as a crisp green tiled floor to the far wall. Brighter colors (0.06–0.08 red) turned it a
+ * milky cyan pool. Only the view: the light paths (waterBottom.ts) keep the source's absorption.
  */
-export const VIEW_DEPTH = { absorption: [1.1, 0.45, 0.5], scatter: 0.2, color: [0.26, 0.62, 0.56] } as const;
+export const VIEW_DEPTH = { absorption: [2.0, 0.85, 0.75], scatter: 1.2, color: [0.035, 0.12, 0.12] } as const;
 
 /** Linear transmittance of the view through the surface and `path` meters of water. */
 export const waterTransmittance = (path: number) =>
@@ -473,9 +475,16 @@ ${VIEW_TINT}
 #ifdef SUI_REFRACTION
 if ( cameraPosition.y > ${level} && suiWorldPosition.y < ${level} && ${inBox('suiWorldPosition')} )
 {
-	float suiViewLuminance = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+#ifdef SUI_IRRADIANCE
+	// The water's own glow: the light coming down at the point (the water probes, upward) scattered
+	// back. The full probe lookup cost 4–5% by the plunge; the indirect diffuse over the albedo lost
+	// the joints' share (their occlusion), and they stood out again.
+	vec3 suiWaterLight = suiWaterGlowIrradiance( suiWorldPosition ) * RECIPROCAL_PI;
+#else
+	vec3 suiWaterLight = vec3( dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+#endif
 	gl_FragColor.rgb = gl_FragColor.rgb * ${glslVec3(WATER_TINT)} * exp( - ${glslVec3(WATER_ABSORPTION.map((a, i) => a + VIEW_DEPTH.absorption[i]))} * vSuiWaterPath )
-		+ ( 1.0 - exp( - ${VIEW_DEPTH.scatter.toFixed(3)} * vSuiWaterPath ) ) * suiViewLuminance * ${glslVec3(VIEW_DEPTH.color)};
+		+ ( 1.0 - exp( - ${VIEW_DEPTH.scatter.toFixed(3)} * vSuiWaterPath ) ) * suiWaterLight * ${glslVec3(VIEW_DEPTH.color)};
 }
 gl_FragColor.a *= suiSideWeight;
 #endif
