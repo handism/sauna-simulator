@@ -40,7 +40,7 @@ describe('far forest', () => {
     }
   });
   it('stands on its ring between the woodland and the ridges, recolored by season and lit by the caller', () => {
-    const forest = createFarForest({ value: new THREE.Color() });
+    const forest = createFarForest({ value: new THREE.Color() }, { value: new THREE.Color() });
     const position = forest.mesh.geometry.attributes.position;
     // Check every vertex: the sparse rear shoulders must not spill past the
     // backing ring or into the real woodland between sampled vertices.
@@ -84,7 +84,7 @@ describe('far forest', () => {
     expect((forest.mesh.material as THREE.MeshBasicMaterial).color.toArray()).toEqual([0.1, 0.2, 0.3]);
   });
   it('gives the backing shoulders continuous depth without opening seams or moving the buried foot', () => {
-    const forest = createFarForest({ value: new THREE.Color() });
+    const forest = createFarForest({ value: new THREE.Color() }, { value: new THREE.Color() });
     const position = forest.mesh.geometry.attributes.position;
     const shoulders = new Map<string, number>();
     for (let i = 0; i < position.count; i++) {
@@ -110,7 +110,7 @@ describe('far forest', () => {
     (forest.mesh.material as THREE.Material).dispose();
   });
   it('stands one baked crown in front of the band for each crown, its tree top at the crown top', () => {
-    const forest = createFarForest({ value: new THREE.Color() });
+    const forest = createFarForest({ value: new THREE.Color() }, { value: new THREE.Color() });
     const { geometry } = forest.mesh;
     const { position, uv, gardenImpostor, gardenBand, gardenCrownTop, gardenEdge, gardenBroadleaf } =
       geometry.attributes;
@@ -165,7 +165,7 @@ describe('far forest', () => {
     (forest.mesh.material as THREE.Material).dispose();
   });
   it('cuts the impostors out of their atlas over the samples and shades them by the baked crown', () => {
-    const forest = createFarForest({ value: new THREE.Color() });
+    const forest = createFarForest({ value: new THREE.Color() }, { value: new THREE.Color() });
     const material = forest.mesh.material as THREE.MeshBasicMaterial;
     // A clear placeholder until the atlas arrives, so the same program draws both.
     const placeholder = material.map!;
@@ -198,7 +198,7 @@ describe('far forest', () => {
     material.dispose();
   });
   it('frays the understory with the crown over it and tints it as the crowns around, without steps', () => {
-    const forest = createFarForest({ value: new THREE.Color() });
+    const forest = createFarForest({ value: new THREE.Color() }, { value: new THREE.Color() });
     const { position, gardenEdge, gardenBand, gardenBroadleaf, color } = forest.mesh.geometry.attributes;
     forest.update('winter', new THREE.Color(1, 1, 1));
     let higher = 0;
