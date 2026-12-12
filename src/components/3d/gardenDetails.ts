@@ -9,6 +9,8 @@ import { createDownwardRay } from './downwardRay';
 import { restingStones, settleTerraceProps, tuckGrassBehindBoulders, type Contact } from './gardenGrounding';
 import { RIDGE_RELIEF_GLSL, RIDGE_SEGMENTS, ridgeTreeline } from './gardenRidge';
 import type { Season } from './season';
+import { AIR_GLSL } from './aerialPerspective';
+import { LEAF_TRANSMIT_DEFINE } from './foliage';
 
 /** A deterministic generator in [0, 1), so every load builds the same garden. */
 export function seeded(seed: number) {
@@ -63,6 +65,7 @@ export function addGardenDetails(root: THREE.Object3D) {
       meadowBlades: 0,
       meadowTufts: 0,
       airColor: new THREE.Color(),
+      airGlow: new THREE.Color(),
       setForestImpostors(texture: THREE.Texture) {
         texture.dispose();
       },
@@ -336,6 +339,8 @@ export function addGardenDetails(root: THREE.Object3D) {
   // Low hills around the woodland, with three overlapping silhouettes and atmospheric color.
   const hills: THREE.Mesh[] = [];
   const hazeColor = { value: new THREE.Color() };
+  // The sun's forward glow in the air (aerialPerspective.ts), set by update.
+  const airGlow = { value: new THREE.Color() };
   // The clear day's share of the ridges' sun-side shading (set by update).
   const ridgeSun = { value: 0 };
   for (let layer = 0; layer < 3; layer++) {
@@ -380,6 +385,7 @@ export function addGardenDetails(root: THREE.Object3D) {
     mat.name = `Garden distant ridge ${layer}`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.gardenHazeColor = hazeColor;
+      shader.uniforms.gardenAirGlow = airGlow;
       shader.uniforms.gardenRidgeSun = ridgeSun;
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -395,8 +401,9 @@ export function addGardenDetails(root: THREE.Object3D) {
           '#include <common>',
           `#include <common>
           varying float gardenRidgeHeight; varying vec3 gardenRidgeWorld;
-          uniform vec3 gardenHazeColor; uniform float gardenRidgeSun;
-          ${RIDGE_RELIEF_GLSL}`,
+          uniform vec3 gardenHazeColor; uniform vec3 gardenAirGlow; uniform float gardenRidgeSun;
+          ${RIDGE_RELIEF_GLSL}
+          ${AIR_GLSL}`,
         )
         .replace(
           '#include <color_fragment>',
@@ -404,17 +411,17 @@ export function addGardenDetails(root: THREE.Object3D) {
           diffuseColor.rgb *= gardenRidgeShade( gardenRidgeWorld, gardenRidgeSun );
           float valleyMist = 1.0 - smoothstep(-3.0, ${(12 + layer * 4).toFixed(1)}, gardenRidgeHeight);
           float haze = ${(0.24 + layer * 0.19).toFixed(2)} + valleyMist * 0.25;
-          diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze);`,
+          diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze) + suiAirGlowLight(gardenAirGlow, ( viewMatrix * vec4( gardenRidgeWorld, 1.0 ) ).xyz);`,
         );
     };
-    mat.customProgramCacheKey = () => `garden-ridge-haze-${layer}`;
+    mat.customProgramCacheKey = () => `garden-ridge-haze-${layer}-glow`;
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = mat.name;
     hills.push(mesh);
     group.add(mesh);
   }
   // Distant forest between the woodland and the ridges, in the same air (farForest.ts).
-  const farForest = createFarForest(hazeColor);
+  const farForest = createFarForest(hazeColor, airGlow);
   group.add(farForest.mesh);
   const movingGrass: THREE.Mesh[] = [];
   for (const [index, [x, z]] of patches.entries()) {
@@ -660,6 +667,10 @@ export function addGardenDetails(root: THREE.Object3D) {
   const airNight = new THREE.Color(0x25344f);
   // The overcast sky at the horizon is its base radiance × 0.75 (sky.ts OVERCAST_GLSL, mean shade 1).
   const OVERCAST_HAZE = 0.75;
+  // The sun's glow in the air toward it, by day under a clear sky (scene-linear): its own warm
+  // white, by aerialPerspective.ts's lobe (1 toward the sun, about 0.4 at the woodland ahead of the
+  // deck, 0.09 across and 0.04 behind) and path.
+  const AIR_GLOW = new THREE.Color().setRGB(0.68, 0.55, 0.36, THREE.LinearSRGBColorSpace);
   // Before the vertex shade (about 0.8) and the haze; nearer ridges stand darker against the deck.
   const OVERCAST_RIDGE = [0.4, 0.5, 0.6];
   const overcastAir = new THREE.Color();
@@ -688,8 +699,14 @@ export function addGardenDetails(root: THREE.Object3D) {
     setForestImpostors: farForest.setImpostors,
     /** The air's color by time and weather (set by update), for the lit surfaces too (aerialPerspective.ts). */
     airColor: hazeColor.value,
+    airGlow: airGlow.value,
     /** Call after the generic model preparation, which otherwise enables every shadow. */
     finishPreparation() {
+      // The boulders' grass clumps keep the sun out of their far faces (foliage.ts): with it their
+      // program split from the one they shared, which no view's mirror draws, so the split warmup
+      // left its mirror pipeline to the first frame that shows it. Small clumps; little is lost.
+      if (grass.defines) delete grass.defines[LEAF_TRANSMIT_DEFINE];
+      grass.needsUpdate = true;
       for (const mesh of [
         ...hills,
         farForest.mesh,
@@ -740,6 +757,7 @@ export function addGardenDetails(root: THREE.Object3D) {
       const cover = overcast ? clouds : 0;
       if (overcast) hazeColor.value.lerp(overcastAir.copy(overcast).multiplyScalar(OVERCAST_HAZE), cover);
       ridgeSun.value = Math.max(0, 1 - timeOfDay) * (1 - cover);
+      airGlow.value.copy(AIR_GLOW).multiplyScalar(ridgeSun.value);
       for (const [i, hill] of hills.entries()) {
         const color = (hill.material as THREE.MeshBasicMaterial).color
           .copy(season === 'winter' ? hillWinter[i] : hillDay[i])

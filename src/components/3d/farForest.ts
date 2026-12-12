@@ -136,7 +136,7 @@ const EVERGREEN: Record<Season, number[]> = {
   winter: [0x4c5c52, 0x56655b],
 };
 
-export function createFarForest(hazeColor: { value: THREE.Color }) {
+export function createFarForest(hazeColor: { value: THREE.Color }, airGlow: { value: THREE.Color }) {
   const crowns = farForestCrowns();
   // The crown drawn at each segment: the highest one there, or none over the understory.
   const owner = new Int32Array(SEGMENTS).fill(-1);
@@ -382,14 +382,18 @@ export function createFarForest(hazeColor: { value: THREE.Color }) {
   material.alphaToCoverage = true;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.gardenHazeColor = hazeColor;
+    shader.uniforms.gardenAirGlow = airGlow;
     shader.uniforms.gardenBare = bare;
     shader.uniforms.gardenSun = sunlit;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float gardenBroadleaf;\nvarying float vGardenBroadleaf;\nattribute float gardenBand;\nvarying float vGardenBand;\nattribute float gardenCrownSide;\nvarying float vGardenSide;\nattribute float gardenDepth;\nvarying float vGardenDepth;\nattribute float gardenLift;\nattribute float gardenCrownTop;\nattribute float gardenEdge;\nattribute float gardenImpostor;\nvarying float vGardenImpostor;\nvarying float vGardenLift;\nvarying float vGardenTop;\nvarying float vGardenEdge;\nvarying vec3 vGardenPosition;\nvarying float vGardenAir;',
+        '#include <common>\nattribute float gardenBroadleaf;\nvarying float vGardenBroadleaf;\nattribute float gardenBand;\nvarying float vGardenBand;\nattribute float gardenCrownSide;\nvarying float vGardenSide;\nattribute float gardenDepth;\nvarying float vGardenDepth;\nattribute float gardenLift;\nattribute float gardenCrownTop;\nattribute float gardenEdge;\nattribute float gardenImpostor;\nvarying float vGardenImpostor;\nvarying float vGardenLift;\nvarying float vGardenTop;\nvarying float vGardenEdge;\nvarying vec3 vGardenPosition;\nvarying float vGardenAir;\nvarying vec3 vGardenRay;',
       )
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvGardenAir = length(mvPosition.xyz);')
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvGardenAir = length(mvPosition.xyz);\nvGardenRay = mvPosition.xyz;',
+      )
       .replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nvGardenBroadleaf = gardenBroadleaf;\nvGardenBand = gardenBand;\nvGardenSide = gardenCrownSide;\nvGardenDepth = gardenDepth;\nvGardenLift = gardenLift;\nvGardenTop = gardenCrownTop;\nvGardenEdge = gardenEdge;\nvGardenImpostor = gardenImpostor;\nvGardenPosition = position;',
@@ -410,7 +414,9 @@ export function createFarForest(hazeColor: { value: THREE.Color }) {
         varying float vGardenImpostor;
         varying vec3 vGardenPosition;
         varying float vGardenAir;
+        varying vec3 vGardenRay;
         uniform vec3 gardenHazeColor;
+        uniform vec3 gardenAirGlow;
         ${AIR_GLSL}
         float gardenForestHash(vec2 p) {
           vec3 q = fract(p.xyx * 0.1031);
@@ -535,10 +541,10 @@ export function createFarForest(hazeColor: { value: THREE.Color }) {
         float haze = suiAirAmount(vGardenAir);
         // SUI_FAR_AIR_CONTROL
         haze += mix(0.04, 0.14, vGardenDepth) * (1.0 - smoothstep(0.0, 9.0, vGardenPosition.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze) + suiAirGlowLight(gardenAirGlow, vGardenRay);`,
       );
   };
-  material.customProgramCacheKey = () => 'garden-far-forest-v16';
+  material.customProgramCacheKey = () => 'garden-far-forest-v17';
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = material.name;
   const tint = new THREE.Color();

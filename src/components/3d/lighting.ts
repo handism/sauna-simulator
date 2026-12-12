@@ -3,6 +3,7 @@ import { directionalPenumbra, spotPenumbra } from './softShadows';
 import { createInteriorLights } from './interiorLights';
 import { createIrradianceUniforms } from './irradiance';
 import { createSky } from './sky';
+import { LEAF_TRANSMIT_GLSL } from './foliage';
 
 // The source sun (both scenes) is invisible to glossy rays: it lights the diffuse layer (still
 // reduced by the specular Fresnel) but draws no highlights. Its browser specular doubled the
@@ -37,7 +38,7 @@ if (!begin.includes(SUN_DIFFUSE_ONLY)) {
     begin.slice(0, spot) +
     DRY_ONLY +
     begin.slice(spot, sun) +
-    `vec3 suiSpecularBeforeSun = reflectedLight.directSpecular;\n\t\t${DRY_ONLY}${DIRECT_CALL}\n\t\t${SUN_DIFFUSE_ONLY}` +
+    `vec3 suiSpecularBeforeSun = reflectedLight.directSpecular;\n\t\t${DRY_ONLY}${DIRECT_CALL}\n\t\t${SUN_DIFFUSE_ONLY}\n${LEAF_TRANSMIT_GLSL}` +
     begin.slice(sun + DIRECT_CALL.length);
 }
 
