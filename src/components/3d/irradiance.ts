@@ -349,6 +349,28 @@ vec3 suiProbes( const in vec3 P, const in vec3 N, const in vec3 D, const in vec3
 	return suiOvercastLight( result, suiOvercast.x );
 }
 
+// The water probes' irradiance onto an upward face, from the constant and linear terms only (two of
+// the seven reads): the water's own glow seen through it (refraction.ts VIEW_DEPTH) is soft.
+vec3 suiWaterUpSH( const in vec2 uv, const in float z, const in float first, const in float slices ) {
+	float depth = ${(TEXELS * SCENES.length * KINDS.length).toFixed(1)} * slices;
+	vec4 s0 = textureLod( suiProbeWater, vec3( uv, ( z + first * slices ) / depth ), 0.0 );
+	vec4 s1 = textureLod( suiProbeWater, vec3( uv, ( z + ( first + 1.0 ) * slices ) / depth ), 0.0 );
+	return max( s0.xyz * ( 0.282095 * PI ) + vec3( s0.w, s1.xy ) * ( 0.488603 * 2.0 * PI / 3.0 ), vec3( 0.0 ) );
+}
+vec3 suiWaterGlowIrradiance( const in vec3 P ) {
+	vec3 lo = suiIrradianceMin[ 3 ], hi = suiIrradianceMax[ 3 ], res = suiIrradianceRes[ 3 ];
+	vec3 uvw = clamp( ( P - lo ) / ( hi - lo ), 0.0, 1.0 );
+	uvw = ( uvw * ( res - 1.0 ) + 0.5 ) / res;
+	float slices = res.z + 2.0;
+	float z = uvw.z * res.z + 1.0;
+	float evening = suiIrradianceEvening - suiIrradianceNight;
+	vec3 result = vec3( 0.0 );
+	if ( suiIrradianceEvening < 1.0 ) result += ( 1.0 - suiIrradianceEvening ) * suiWaterUpSH( uvw.xy, z, 0.0, slices ) * suiSeasonGain( 3, 0, 0.0 );
+	if ( evening > 0.0 ) result += evening * suiWaterUpSH( uvw.xy, z, ${TEXELS.toFixed(1)}, slices ) * suiSeasonGain( 3, 1, 0.0 );
+	if ( suiIrradianceNight > 0.0 ) result += suiIrradianceNight * suiWaterUpSH( uvw.xy, z, ${(2 * TEXELS).toFixed(1)}, slices ) * suiSeasonGain( 3, 2, 0.0 );
+	return suiOvercastLight( result, suiOvercast.x );
+}
+
 vec3 suiIrradiance( const in vec3 P, const in vec3 N, const in bool interior, const in bool underwater ) {
 	return suiProbes( P, N, N, vec3( PI, 2.0 * PI / 3.0, PI / 4.0 ), interior, underwater, 0.0 );
 }
