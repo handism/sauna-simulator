@@ -5,6 +5,8 @@ import {
   ALPHA_TEST,
   LEAF_CLUSTER_SIZE,
   LEAF_COVERAGE_GLSL,
+  LEAF_DOME,
+  LEAF_DOME_GLSL,
   LEAF_SHADED_ALPHA_MAP,
   LEAF_FAR_BIAS,
   LEAF_FAR_FILL,
@@ -124,10 +126,20 @@ describe('woodland leaf cluster cards', () => {
     expect(mips.map((level) => level.width)).toEqual([128, 64, 32, 16, 8, 4, 2, 1]);
     expect(texture.image.data).toBe(mips[0].data);
     expect(texture.minFilter).toBe(THREE.LinearMipmapLinearFilter);
-    // alphaMap samples green; green, blue and alpha carry the coverage, red the leaves' shade.
+    // alphaMap samples green, the coverage; red the leaves' shade; blue and alpha the place in the clump.
     const data = mips[2].data;
-    expect(data.filter((_, i) => i % 4 === 1)).toEqual(data.filter((_, i) => i % 4 === 3));
     const reds = data.filter((_, i) => i % 4 === 0);
+    // The clumps' domes: centred at 128 with leaves either side, 128 (flat) where nothing covers.
+    for (const channel of [2, 3]) {
+      const values = data.filter((_, i) => i % 4 === channel);
+      const leafy = values.filter((_, i) => data[i * 4 + 1] > 128);
+      expect(Math.min(...leafy)).toBeLessThan(80);
+      expect(Math.max(...leafy)).toBeGreaterThan(176);
+      expect(Math.abs(leafy.reduce((sum, v) => sum + v, 0) / leafy.length - 128)).toBeLessThan(20);
+      values.forEach((value, i) => {
+        if (data[i * 4 + 1] === 0) expect(value).toBe(128);
+      });
+    }
     // The shade's mean over the leaves stays near 1 (255 / LEAF_SHADE_MAX) and varies leaf to leaf.
     const covered = reds.filter((_, i) => data[i * 4 + 1] > 128);
     const mean = covered.reduce((sum, v) => sum + v, 0) / covered.length;
@@ -158,6 +170,15 @@ describe('woodland leaf cluster cards', () => {
     // The mask read up to LEAF_FAR_BIAS mips blurrier far off, before the coverage.
     expect(shader.fragmentShader).not.toContain(ALPHA_MAP);
     expect(shader.fragmentShader).toContain(LEAF_SHADED_ALPHA_MAP);
+    // The clump's dome leans the (crown) normal after it is formed, before the lights.
+    expect(shader.fragmentShader).toContain(LEAF_DOME_GLSL);
+    expect(shader.fragmentShader.indexOf(LEAF_DOME_GLSL)).toBeGreaterThan(
+      shader.fragmentShader.indexOf('#include <normal_fragment_begin>'),
+    );
+    expect(shader.fragmentShader.indexOf(LEAF_DOME_GLSL)).toBeLessThan(
+      shader.fragmentShader.indexOf('#include <lights_fragment_begin>'),
+    );
+    expect(LEAF_DOME_GLSL).toContain(`${LEAF_DOME.toFixed(2)} * suiScale`);
     expect(shader.fragmentShader).toContain(
       `return ${LEAF_FAR_BIAS.toFixed(1)} * smoothstep( 2.0, 4.0, suiLeafFootprint( uv ) );`,
     );
@@ -179,6 +200,6 @@ describe('woodland leaf cluster cards', () => {
     const rim = shader.fragmentShader.indexOf('suiLeafRim( vAlphaMapUv ) * ( 1.0 - suiIrradianceEvening )');
     expect(rim).toBeGreaterThan(shader.fragmentShader.indexOf('suiLeafCoverage( diffuseColor.a'));
     expect(rim).toBeLessThan(shader.fragmentShader.indexOf('#include <tonemapping_fragment>'));
-    expect(material.customProgramCacheKey()).toBe('earlier|leaf-cluster-shaded');
+    expect(material.customProgramCacheKey()).toBe('earlier|leaf-cluster-dome');
   });
 });

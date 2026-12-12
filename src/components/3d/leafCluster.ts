@@ -32,6 +32,18 @@ const LEAF_FOOTPRINT_TEXELS = 64;
  */
 export const LEAF_SHADE = { spread: 0.24, stalk: 0.22 };
 const LEAF_SHADE_MAX = 1.5;
+/**
+ * Not in the source: each clump of leaves on a card (a lobe, or the whole card without lobes) is lit
+ * as a small dome. The mask's blue and alpha carry a texel's place in its clump (−1 to 1 from the
+ * clump's centre to its rim, `LEAF_DOME_REACH` times the lobe's reach), and the lit pass leans the normal along
+ * the card by LEAF_DOME times it. Each clump was one flat shade, so the near crowns (10–20 m) read
+ * as paper cut-outs of large serrated leaves; now a clump is light on its sunlit and sky side, darker
+ * underneath, as leafy masses are. The mips average it over the leaves, so far crowns keep the crown
+ * normal alone.
+ */
+export const LEAF_DOME = 1.1;
+/** A clump's reach (of the card) over its lobe's (`LEAF_LOBES.reach`): its sprays and leaves reach past it. */
+const LEAF_DOME_REACH = 2.2;
 const SUPERSAMPLE = 4;
 const CUTOFF = 0.5;
 
@@ -66,7 +78,7 @@ const OUTLINE_AREA = OUTLINE.slice(1).reduce((sum, [t, w], i) => sum + (t - OUTL
 // split five ways, six to a sprig, 1.7 keeps 0.42. Along a twig (LEAF_SPRAY) they overlap less:
 // 1.3 kept 0.42. Gathered in three lobes (LEAF_LOBES) they overlap more again: 2.2 keeps 0.41.
 const LEAF_ASPECT = 2.2;
-const LEAF_AREA = 2.2;
+const LEAF_AREA = 1.8;
 // Leaves per sprig; the sprigs lie on a sunflower spiral out to LEAF_SPRIG_REACH of the card,
 // each moved up to LEAF_SPRIG_JITTER of their spacing. A centre and one ring (five sprigs of four
 // leaves) drew rosettes too regular once the leaves were smaller.
@@ -99,7 +111,7 @@ export const LEAF_SPRAY = { angle: 0.85, sizes: 0.4 };
  * gaps between them. In one disc each card stood against the sky in the near crowns (10–20m) as
  * a single leaf the size of the card, with a serrated edge, once the far fill closed its leaves up.
  */
-export const LEAF_LOBES = { count: 3, offset: 0.28, reach: 0.09, twig: 0.15 };
+export const LEAF_LOBES = { count: 5, offset: 0.34, reach: 0.065, twig: 0.15 };
 /** The lobed leaves' disc (radius, of the card). */
 const LOBE_DISC = 0.5;
 const BROADLEAF: LeafForm = {
@@ -162,13 +174,15 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
     const order = Math.floor(index / lobeCount);
     const radius = reachOf * Math.sqrt((order + 0.5) / perLobe);
     const around = order * Math.PI * (3 - Math.sqrt(5));
-    const toward = lobeTurn + (lobe * 2 * Math.PI) / lobeCount;
-    const [cx, cy] = lobes
-      ? [0.5 + lobes.offset * Math.cos(toward), 0.5 + lobes.offset * Math.sin(toward)]
-      : [0.5, 0.5];
+    // On a sunflower spiral out to `offset`: evenly round one ring, five lobes drew a wreath.
+    const toward = lobeTurn + lobe * Math.PI * (3 - Math.sqrt(5));
+    const from = lobes ? lobes.offset * Math.sqrt((lobe + 0.5) / lobeCount) : 0;
+    const [cx, cy] = lobes ? [0.5 + from * Math.cos(toward), 0.5 + from * Math.sin(toward)] : [0.5, 0.5];
     return {
       x: cx + radius * Math.cos(around) + LEAF_SPRIG_JITTER * spacing * (next() - 0.5),
       y: cy + radius * Math.sin(around) + LEAF_SPRIG_JITTER * spacing * (next() - 0.5),
+      cx,
+      cy,
       turn,
       // A spray's own size, its own stream so the rosette masks keep their leaves.
       size: spray ? 1 + spray.sizes * (2 * sizeOf() - 1) : 1,
@@ -211,13 +225,16 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
     const x = THREE.MathUtils.clamp(0.5 + cx, reach, 1 - reach);
     const y = THREE.MathUtils.clamp(0.5 + cy, reach, 1 - reach);
     const shade = 1 + LEAF_SHADE.spread * (2 * shadeOf() - 1);
-    return { x, y, cos, sin, length, widest, reach, shade };
+    return { x, y, cos, sin, length, widest, reach, shade, cx: sprig.cx, cy: sprig.cy };
   });
+  // The clumps' reach: lobes, or the whole card's disc without them.
+  const domeReach = lobes ? LEAF_DOME_REACH * lobes.reach : 0.45;
   // Each sample's leaf shade (0 for none; the last leaf drawn over it), each leaf over the texels
   // of its bounding square only.
   const hit = new Float32Array(size * size * SUPERSAMPLE ** 2);
+  const hitDome = new Float32Array(size * size * SUPERSAMPLE ** 2 * 2);
   const samples = size * SUPERSAMPLE;
-  for (const { x, y, cos, sin, length, widest, reach, shade } of shapes) {
+  for (const { x, y, cos, sin, length, widest, reach, shade, cx, cy } of shapes) {
     const [from, to] = [
       (c: number) => Math.max(0, Math.floor((c - reach) * samples)),
       (c: number) => Math.min(samples - 1, Math.ceil((c + reach) * samples)),
@@ -227,14 +244,24 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
         const du = (sx + 0.5) / samples - x,
           dv = (sy + 0.5) / samples - y;
         const along = (du * cos + dv * sin) / length + 0.5;
-        if (Math.abs(dv * cos - du * sin) <= widest * halfWidth(along))
+        if (Math.abs(dv * cos - du * sin) <= widest * halfWidth(along)) {
           // Darker toward the stalk, in the sprig's shade.
           hit[sy * samples + sx] = shade * (1 - LEAF_SHADE.stalk * (1 - THREE.MathUtils.clamp(along, 0, 1)));
+          // The sample's place in its clump, within the unit disc.
+          let ox = ((sx + 0.5) / samples - cx) / domeReach,
+            oy = ((sy + 0.5) / samples - cy) / domeReach;
+          const out = Math.hypot(ox, oy);
+          if (out > 1) [ox, oy] = [ox / out, oy / out];
+          hitDome[2 * (sy * samples + sx)] = ox;
+          hitDome[2 * (sy * samples + sx) + 1] = oy;
+        }
       }
     }
   }
   const coverage = new Float32Array(size * size);
   const shade = new Float32Array(size * size);
+  const domeX = new Float32Array(size * size);
+  const domeY = new Float32Array(size * size);
   for (let sy = 0; sy < samples; sy++)
     for (let sx = 0; sx < samples; sx++) {
       const value = hit[sy * samples + sx];
@@ -242,6 +269,8 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
       const texel = Math.floor(sy / SUPERSAMPLE) * size + Math.floor(sx / SUPERSAMPLE);
       coverage[texel] += 1 / SUPERSAMPLE ** 2;
       shade[texel] += value / SUPERSAMPLE ** 2;
+      domeX[texel] += hitDome[2 * (sy * samples + sx)] / SUPERSAMPLE ** 2;
+      domeY[texel] += hitDome[2 * (sy * samples + sx) + 1] / SUPERSAMPLE ** 2;
     }
   // The mean over the leaves is 1, so the crowns keep their brightness.
   const total = coverage.reduce((sum, value) => sum + value, 0);
@@ -252,15 +281,17 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
       coverage,
       shade.map((value) => value / mean),
     ),
+    domeX: shadeMean(coverage, domeX, 0),
+    domeY: shadeMean(coverage, domeY, 0),
   };
 }
 
-// The shade per covered area (1 where nothing covers the texel).
-const shadeMean = (coverage: Float32Array, shade: Float32Array) =>
-  shade.map((value, texel) => (coverage[texel] > 0 ? value / coverage[texel] : 1));
+// The shade per covered area (`none`, 1 by default, where nothing covers the texel).
+const shadeMean = (coverage: Float32Array, shade: Float32Array, none = 1) =>
+  shade.map((value, texel) => (coverage[texel] > 0 ? value / coverage[texel] : none));
 
 /** The shade's mips: averaged over the leaves' coverage, so the gaps do not pull it toward 1. */
-export function leafShadeMips(coverage: Float32Array, shade: Float32Array, size: number): Float32Array[] {
+export function leafShadeMips(coverage: Float32Array, shade: Float32Array, size: number, none = 1): Float32Array[] {
   const levels = [shade];
   let weights = coverage;
   let sums = shade.map((value, texel) => value * coverage[texel]);
@@ -279,7 +310,7 @@ export function leafShadeMips(coverage: Float32Array, shade: Float32Array, size:
           nextSums[y * width + x] += sums[from] / 4;
         }
     [weights, sums] = [nextWeights, nextSums];
-    levels.push(shadeMean(weights, sums));
+    levels.push(shadeMean(weights, sums, none));
   }
   return levels;
 }
@@ -319,15 +350,20 @@ export function leafClusterMips(base: Float32Array, size: number): Float32Array[
 }
 
 export function createLeafClusterTexture(cluster: LeafCluster, form: LeafForm = BROADLEAF): THREE.DataTexture {
-  const { coverage, shade } = leafCluster(cluster.leaves, LEAF_CLUSTER_SIZE, form);
+  const { coverage, shade, domeX, domeY } = leafCluster(cluster.leaves, LEAF_CLUSTER_SIZE, form);
   const shades = leafShadeMips(coverage, shade, LEAF_CLUSTER_SIZE);
-  // Red: the leaves' shade; green, blue and alpha: the coverage (alphaMap reads green).
+  const domesX = leafShadeMips(coverage, domeX, LEAF_CLUSTER_SIZE, 0);
+  const domesY = leafShadeMips(coverage, domeY, LEAF_CLUSTER_SIZE, 0);
+  // Red: the leaves' shade; green: the coverage (alphaMap reads green); blue and alpha: the place in
+  // the clump (LEAF_DOME), 0.5 at its centre.
   const levels = leafClusterMips(coverage, LEAF_CLUSTER_SIZE).map((alpha, index) => {
     const width = LEAF_CLUSTER_SIZE >> index;
     const data = new Uint8Array(width * width * 4);
     alpha.forEach((value, texel) => {
       data.fill(Math.round(value * 255), texel * 4, texel * 4 + 4);
       data[texel * 4] = Math.round((Math.min(shades[index][texel], LEAF_SHADE_MAX) / LEAF_SHADE_MAX) * 255);
+      data[texel * 4 + 2] = Math.round((0.5 + 0.5 * domesX[index][texel]) * 255);
+      data[texel * 4 + 3] = Math.round((0.5 + 0.5 * domesY[index][texel]) * 255);
     });
     return { data, width, height: width };
   });
@@ -426,10 +462,29 @@ export const ALPHA_MAP = '#include <alphamap_fragment>';
 /** three's alphamap_fragment with the far bias (`suiLeafBias`). */
 export const LEAF_ALPHA_MAP = 'diffuseColor.a *= texture2D( alphaMap, vAlphaMapUv, suiLeafBias( vAlphaMapUv ) ).g;';
 /** The same in the lit pass, with the leaves' own shade (LEAF_SHADE) from the red channel. */
-export const LEAF_SHADED_ALPHA_MAP = /* glsl */ `{
+export const LEAF_SHADED_ALPHA_MAP = /* glsl */ `vec2 suiLeafDome;
+{
 	vec4 suiLeafTexel = texture2D( alphaMap, vAlphaMapUv, suiLeafBias( vAlphaMapUv ) );
 	diffuseColor.a *= suiLeafTexel.g;
 	diffuseColor.rgb *= suiLeafTexel.r * ${LEAF_SHADE_MAX.toFixed(2)};
+	suiLeafDome = suiLeafTexel.ba * 2.0 - 1.0;
+}`;
+export const NORMAL_MAPS = '#include <normal_fragment_maps>';
+/**
+ * After the crown normal: lean it along the card (its tangents along the mask's u and v, from the
+ * screen derivatives) by the clump's dome (LEAF_DOME).
+ */
+export const LEAF_DOME_GLSL = /* glsl */ `${NORMAL_MAPS}
+{
+	vec3 suiQ0 = dFdx( - vViewPosition ), suiQ1 = dFdy( - vViewPosition );
+	vec2 suiS0 = dFdx( vAlphaMapUv ), suiS1 = dFdy( vAlphaMapUv );
+	vec3 suiFace = normalize( cross( suiQ0, suiQ1 ) );
+	vec3 suiQ1p = cross( suiQ1, suiFace ), suiQ0p = cross( suiFace, suiQ0 );
+	vec3 suiT = suiQ1p * suiS0.x + suiQ0p * suiS1.x;
+	vec3 suiB = suiQ1p * suiS0.y + suiQ0p * suiS1.y;
+	float suiDet = max( dot( suiT, suiT ), dot( suiB, suiB ) );
+	float suiScale = suiDet == 0.0 ? 0.0 : inversesqrt( suiDet );
+	normal = normalize( normal + ${LEAF_DOME.toFixed(2)} * suiScale * ( suiT * suiLeafDome.x + suiB * suiLeafDome.y ) );
 }`;
 
 // alphaMap reads the green channel with the card UVs; the shadow maps cut it at a fixed 0.5, unbiased.
@@ -445,12 +500,14 @@ export function applyLeafCluster(material: THREE.MeshStandardMaterial, texture: 
     if (
       !shader.fragmentShader.includes(ALPHA_MAP) ||
       !shader.fragmentShader.includes(ALPHA_TEST) ||
+      !shader.fragmentShader.includes(NORMAL_MAPS) ||
       !shader.fragmentShader.includes(TONE_MAPPING)
     )
       throw new Error('three shader chunks changed; update leafCluster.ts');
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `${LEAF_COVERAGE_GLSL}\nvoid main() {`)
       .replace(ALPHA_MAP, LEAF_SHADED_ALPHA_MAP)
+      .replace(NORMAL_MAPS, LEAF_DOME_GLSL)
       .replace(
         ALPHA_TEST,
         'diffuseColor.a = suiLeafCoverage( diffuseColor.a, vAlphaMapUv );\n\tif ( diffuseColor.a == 0.0 ) discard;',
@@ -458,6 +515,6 @@ export function applyLeafCluster(material: THREE.MeshStandardMaterial, texture: 
       // Before the distance's air (aerialPerspective.ts); by day only (the evening weight).
       .replace(TONE_MAPPING, `${RIM_GLSL}${TONE_MAPPING}`);
   };
-  material.customProgramCacheKey = () => `${previousKey.call(material)}|leaf-cluster-shaded`;
+  material.customProgramCacheKey = () => `${previousKey.call(material)}|leaf-cluster-dome`;
   material.needsUpdate = true;
 }
