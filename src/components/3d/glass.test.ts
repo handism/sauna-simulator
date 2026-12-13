@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { applyGlass, fresnel, GLASS, GLASS_LIGHT_VIEW, GLASS_LIGHTS, slab } from './glass';
+import { applyGlass, fresnel, GLASS, GLASS_LIGHT_VIEW, GLASS_LIGHTS, GLASS_MIST, slab } from './glass';
 import { GLOSSY_SOURCES } from './glossyLights';
 import { MIRROR_LAYER } from './planarReflection';
 import { createIrradianceUniforms } from './irradiance';
@@ -134,5 +134,32 @@ describe('glass', () => {
     for (const r of reflectance) expect(r).toBeCloseTo(fresnel(1, 1.333), 6);
     transmittance.forEach((t, i) => expect(t).toBeCloseTo((1 - fresnel(1, 1.333)) * optics.tint[i], 6));
     for (const t of transmittance) expect(t).toBeLessThan(0.6);
+  });
+
+  it('mists only the architectural panes on the room box, taking the view and glowing with the light on them', () => {
+    const root = new THREE.Group();
+    const pane = new THREE.Mesh(
+      new THREE.PlaneGeometry(),
+      new THREE.MeshStandardMaterial({ name: 'Low iron architectural glass' }),
+    );
+    const timer = new THREE.Mesh(
+      new THREE.PlaneGeometry(),
+      new THREE.MeshStandardMaterial({ name: 'V11 | timer clear glass' }),
+    );
+    root.add(pane, timer);
+    expect(applyGlass(root, createIrradianceUniforms())).toBe(2);
+    const transmission = pane.material as unknown as THREE.ShaderMaterial;
+    const reflection = pane.children[0] as THREE.Mesh;
+    const glow = reflection.material as THREE.ShaderMaterial;
+    expect(transmission.uniforms.suiMistOn.value).toBe(1);
+    expect(glow.uniforms.suiMistOn.value).toBe(1);
+    expect((timer.material as unknown as THREE.ShaderMaterial).uniforms.suiMistOn.value).toBe(0);
+    const shader = transmission.fragmentShader;
+    expect(shader).toContain('gl_FragColor = vec4( through * ( 1.0 - mist ), 1.0 );');
+    expect(shader).toContain('color = color * ( 1.0 - mist ) + mist * ');
+    expect(shader).toContain(`${GLASS_MIST.haze.toFixed(3)} + ${GLASS_MIST.low.toFixed(3)} * min( film`);
+    // Every share stays within 0..1: the haze and the film's top.
+    expect(GLASS_MIST.haze + GLASS_MIST.low).toBeLessThanOrEqual(1);
+    expect(GLASS_MIST.haze).toBeLessThan(0.15);
   });
 });

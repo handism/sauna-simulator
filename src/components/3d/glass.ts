@@ -82,12 +82,38 @@ ${sourcesGlsl(
 // surface (0.06) make it a dark pool with the room's light in it. A neutral tint still passed the
 // cedar's red, a saturated maroon read as coffee: a cooler tint leaves a dark, near-neutral brown.
 
-/** Source IOR and base color by material name; `surface` for one interface (water) instead of a slab. */
+/**
+ * Not in the source: the sauna's panes mist. By day the room's glass was all but invisible, the deck
+ * and garden seen as through an open side, and the room read as a glazed terrace. On the panes of
+ * the room box (within GLASS_MIST.margin of it) a share of the light scatters in a film of
+ * condensation: `haze` everywhere, rising by `low` toward the floor, with a ragged edge at about
+ * `height` (m above the room floor at `floor`) that wanders by `ragged` over `scale` (m). The film
+ * takes the transmitted view's share away and glows with the light reaching the pane from both
+ * sides (`albedo`). Beads (`beads` noise cells per m) and clear vertical runs (`runs` per m across)
+ * break the film up as condensation does.
+ */
+export const GLASS_MIST = {
+  margin: 0.1,
+  floor: 0.07,
+  haze: 0.08,
+  low: 0.62,
+  height: 0.7,
+  ragged: 0.22,
+  scale: 0.35,
+  albedo: 0.8,
+  beads: 70,
+  runs: 45,
+};
+
+/**
+ * Source IOR and base color by material name; `surface` for one interface (water) instead of a slab;
+ * `mist` for the panes that take GLASS_MIST on the room box.
+ */
 export const GLASS: Record<
   string,
-  { ior: number; tint: [number, number, number]; surface?: boolean; roughness?: number }
+  { ior: number; tint: [number, number, number]; surface?: boolean; roughness?: number; mist?: boolean }
 > = {
-  'Low iron architectural glass': { ior: 1.45, tint: [0.87, 0.96, 0.95] },
+  'Low iron architectural glass': { ior: 1.45, tint: [0.87, 0.96, 0.95], mist: true },
   'V11 | timer clear glass': { ior: 1.46, tint: [0.9, 0.97, 1] },
   'V2 | condensed clear droplets': { ior: 1.333, tint: [0.94, 0.98, 1] },
   'Loyly | recessed pail water': { ior: 1.333, tint: [0.17, 0.22, 0.27], surface: true, roughness: 0.06 },
@@ -156,12 +182,30 @@ vec3 suiRoomGlow( const in vec3 P, const in vec3 R ) {
 }`;
 })();
 
-const vertexShader = /* glsl */ `varying vec3 vWorldPosition;
+const vertexShader = /* glsl */ `#include <common>
+#ifdef SUI_REFLECTION
+${IRRADIANCE_PARS}
+uniform float suiMistOn;
+// The light reaching a room pane's mist from both faces (GLASS_MIST), per vertex: the film's glow is
+// soft, and the probes read per pixel cost the sauna's view 2–3.5%.
+varying vec3 vSuiMistLight;
+bool suiInRoom( const in vec3 Q ) {
+	return all( greaterThanEqual( Q, ${vec3(INTERIOR_BOX.min)} ) ) && all( lessThanEqual( Q, ${vec3(INTERIOR_BOX.max)} ) );
+}
+#endif
+varying vec3 vWorldPosition;
 varying vec3 vWorldNormal;
 void main() {
 	vec4 world = modelMatrix * vec4( position, 1.0 );
 	vWorldPosition = world.xyz;
 	vWorldNormal = normalize( mat3( modelMatrix ) * normal );
+	#ifdef SUI_REFLECTION
+		vSuiMistLight = vec3( 0.0 );
+		if ( suiMistOn > 0.5 ) {
+			vec3 front = world.xyz + vWorldNormal * 0.02, back = world.xyz - vWorldNormal * 0.02;
+			vSuiMistLight = suiIrradiance( front, vWorldNormal, suiInRoom( front ), false ) + suiIrradiance( back, - vWorldNormal, suiInRoom( back ), false );
+		}
+	#endif
 	gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
@@ -173,10 +217,14 @@ uniform vec3 tint;
 uniform float suiSurface;
 uniform float suiRoughness;
 uniform float suiGlassLightsOn;
+uniform float suiMistOn;
 ${ROOM_GLOW}
 ${GLASS_LIGHTS_GLSL}
 varying vec3 vWorldPosition;
 varying vec3 vWorldNormal;
+#ifdef SUI_REFLECTION
+varying vec3 vSuiMistLight;
+#endif
 
 // Unpolarized Fresnel reflectance of a dielectric interface (from the outer medium).
 float suiFresnel( const in float cosine, const in float eta ) {
@@ -187,6 +235,38 @@ float suiFresnel( const in float cosine, const in float eta ) {
 	return 0.5 * a * a * ( 1.0 + b * b );
 }
 
+float suiMistHash( vec2 p ) {
+	vec3 q = fract( vec3( p.xyx ) * 0.1031 );
+	q += dot( q, q.yzx + 33.33 );
+	return fract( ( q.x + q.y ) * q.z );
+}
+float suiMistNoise( vec2 p ) {
+	vec2 cell = floor( p ), t = fract( p );
+	t = t * t * ( 3.0 - 2.0 * t );
+	return mix( mix( suiMistHash( cell ), suiMistHash( cell + vec2( 1.0, 0.0 ) ), t.x ),
+		mix( suiMistHash( cell + vec2( 0.0, 1.0 ) ), suiMistHash( cell + vec2( 1.0, 1.0 ) ), t.x ), t.y );
+}
+// The share of light the condensation film on a room pane scatters (GLASS_MIST).
+float suiMist( const in vec3 Q ) {
+	if ( suiMistOn < 0.5 || any( lessThan( Q, ${vec3(INTERIOR_BOX.min.clone().subScalar(GLASS_MIST.margin))} ) ) || any( greaterThan( Q, ${vec3(INTERIOR_BOX.max.clone().addScalar(GLASS_MIST.margin))} ) ) )
+		return 0.0;
+	// Along the pane (the room's panes are upright and axis aligned) and up it.
+	vec2 along = vec2( Q.x + Q.z, Q.y ) / ${GLASS_MIST.scale.toFixed(3)};
+	float ragged = suiMistNoise( along ) * 0.65 + suiMistNoise( along * 2.7 + 5.3 ) * 0.35;
+	float edge = ${GLASS_MIST.height.toFixed(3)} + ${GLASS_MIST.ragged.toFixed(3)} * ( ragged - 0.5 ) * 2.0;
+	float h = Q.y - ${GLASS_MIST.floor.toFixed(3)};
+	// Beads (about 1.5 cm) and the clear runs drops left down the film, both fading to their mean
+	// below a pixel.
+	vec2 d = vec2( Q.x + Q.z, Q.y );
+	vec2 beadP = d * ${GLASS_MIST.beads.toFixed(1)};
+	float fine = fwidth( beadP.x ) + fwidth( beadP.y );
+	float bead = mix( suiMistNoise( beadP ), 0.5, smoothstep( 0.4, 1.2, fine ) );
+	vec2 runP = vec2( d.x * ${GLASS_MIST.runs.toFixed(1)}, d.y * 1.6 );
+	float run = smoothstep( 0.8, 0.88, suiMistNoise( runP ) ) * ( 1.0 - smoothstep( 0.4, 1.2, fwidth( runP.x ) ) );
+	float film = ( 1.0 - smoothstep( edge - 0.25, edge + 0.08, h ) ) * ( 0.65 + 0.7 * bead ) * ( 1.0 - 0.8 * run );
+	return ${GLASS_MIST.haze.toFixed(3)} + ${GLASS_MIST.low.toFixed(3)} * min( film, ${((1 - GLASS_MIST.haze) / GLASS_MIST.low).toFixed(3)} );
+}
+
 void main() {
 	vec3 V = normalize( cameraPosition - vWorldPosition );
 	vec3 N = normalize( vWorldNormal );
@@ -194,8 +274,9 @@ void main() {
 	float F = suiFresnel( max( dot( N, V ), 1e-4 ), ior );
 	vec3 through = suiSurface > 0.5 ? ( 1.0 - F ) * tint : ( 1.0 - F ) * ( 1.0 - F ) * tint / ( 1.0 - F * F * tint );
 	vec3 reflectance = suiSurface > 0.5 ? vec3( F ) : F + F * through;
+	float mist = suiMist( vWorldPosition );
 	#ifdef SUI_GLASS_TRANSMISSION
-		gl_FragColor = vec4( through, 1.0 );
+		gl_FragColor = vec4( through * ( 1.0 - mist ), 1.0 );
 	#else
 		// Camera side of the pane, which lies on the room box.
 		vec3 P = vWorldPosition + N * 0.02;
@@ -203,7 +284,12 @@ void main() {
 		vec3 radiance = suiReflection( P, N, reflect( - V, N ), suiRoughness, interior, false );
 		if ( interior ) radiance += suiRoomGlow( P, reflect( - V, N ) );
 		else radiance += ${GLASS_LIGHT_VIEW.toFixed(3)} * suiGlassLightsOn * suiGlassLights( P, reflect( - V, N ) );
-		gl_FragColor = vec4( radiance * reflectance, 1.0 );
+		vec3 color = radiance * reflectance;
+		if ( mist > 0.0 ) {
+			// The film glows with the light on both faces of the pane.
+			color = color * ( 1.0 - mist ) + mist * ${GLASS_MIST.albedo.toFixed(3)} * 0.5 * RECIPROCAL_PI * vSuiMistLight;
+		}
+		gl_FragColor = vec4( color, 1.0 );
 		#include <tonemapping_fragment>
 		#include <colorspace_fragment>
 	#endif
@@ -225,6 +311,7 @@ function glassMaterial(
       suiSurface: { value: optics.surface ? 1 : 0 },
       suiRoughness: { value: optics.roughness ?? 0.055 },
       suiGlassLightsOn: { value: 1 },
+      suiMistOn: { value: optics.mist ? 1 : 0 },
     },
     vertexShader,
     fragmentShader,
