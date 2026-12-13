@@ -1,0 +1,409 @@
+{
+ "comparisons": {
+  "standard": {
+   "quality": "standard",
+   "dpr": 1,
+   "repeat": 3,
+   "browser": "158.0.8127.108",
+   "runs": 2,
+   "views": [
+    {
+     "stage": "sauna",
+     "lighting": "day",
+     "beforeMs": [
+      86.659458,
+      86.848124
+     ],
+     "afterMs": [
+      87.126875,
+      87.846541
+     ],
+     "ratios": [
+      1.005,
+      1.011
+     ],
+     "medianRatio": 1.008,
+     "metrics": {
+      "before": {
+       "drawCalls": "133",
+       "triangles": "632523",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "133",
+       "triangles": "632523",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      9.8,
+      9.84
+     ],
+     "afterIntervalMs": [
+      9.83,
+      9.88
+     ],
+     "intervalRatios": [
+      1.003,
+      1.004
+     ],
+     "medianIntervalRatio": 1.004
+    },
+    {
+     "stage": "sauna",
+     "lighting": "evening",
+     "beforeMs": [
+      114.803749,
+      114.518458
+     ],
+     "afterMs": [
+      115.00075,
+      115.193791
+     ],
+     "ratios": [
+      1.002,
+      1.006
+     ],
+     "medianRatio": 1.004,
+     "metrics": {
+      "before": {
+       "drawCalls": "134",
+       "triangles": "633003",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "134",
+       "triangles": "633003",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      12.07,
+      12.07
+     ],
+     "afterIntervalMs": [
+      12.13,
+      12.13
+     ],
+     "intervalRatios": [
+      1.005,
+      1.005
+     ],
+     "medianIntervalRatio": 1.005
+    },
+    {
+     "stage": "sauna",
+     "lighting": "night",
+     "beforeMs": [
+      120.220541,
+      120.186708
+     ],
+     "afterMs": [
+      120.879249,
+      120.960875
+     ],
+     "ratios": [
+      1.005,
+      1.006
+     ],
+     "medianRatio": 1.006,
+     "metrics": {
+      "before": {
+       "drawCalls": "134",
+       "triangles": "633003",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "134",
+       "triangles": "633003",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      12.59,
+      12.59
+     ],
+     "afterIntervalMs": [
+      12.64,
+      12.7
+     ],
+     "intervalRatios": [
+      1.004,
+      1.009
+     ],
+     "medianIntervalRatio": 1.006
+    },
+    {
+     "stage": "water",
+     "lighting": "day",
+     "beforeMs": [
+      101.307291,
+      101.506041
+     ],
+     "afterMs": [
+      101.696333,
+      101.556791
+     ],
+     "ratios": [
+      1.004,
+      1.0
+     ],
+     "medianRatio": 1.002,
+     "metrics": {
+      "before": {
+       "drawCalls": "140",
+       "triangles": "704539",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "140",
+       "triangles": "704539",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      11.45,
+      11.45
+     ],
+     "afterIntervalMs": [
+      11.49,
+      11.45
+     ],
+     "intervalRatios": [
+      1.003,
+      1.0
+     ],
+     "medianIntervalRatio": 1.002
+    },
+    {
+     "stage": "water",
+     "lighting": "evening",
+     "beforeMs": [
+      112.664041,
+      113.006374
+     ],
+     "afterMs": [
+      113.273791,
+      112.899791
+     ],
+     "ratios": [
+      1.005,
+      0.999
+     ],
+     "medianRatio": 1.002,
+     "metrics": {
+      "before": {
+       "drawCalls": "141",
+       "triangles": "705019",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "141",
+       "triangles": "705019",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      12.53,
+      12.58
+     ],
+     "afterIntervalMs": [
+      12.58,
+      12.53
+     ],
+     "intervalRatios": [
+      1.004,
+      0.996
+     ],
+     "medianIntervalRatio": 1.0
+    },
+    {
+     "stage": "water",
+     "lighting": "night",
+     "beforeMs": [
+      116.105041,
+      116.33575
+     ],
+     "afterMs": [
+      116.566624,
+      116.339291
+     ],
+     "ratios": [
+      1.004,
+      1.0
+     ],
+     "medianRatio": 1.002,
+     "metrics": {
+      "before": {
+       "drawCalls": "141",
+       "triangles": "705019",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "141",
+       "triangles": "705019",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      12.84,
+      12.84
+     ],
+     "afterIntervalMs": [
+      12.89,
+      12.89
+     ],
+     "intervalRatios": [
+      1.004,
+      1.004
+     ],
+     "medianIntervalRatio": 1.004
+    },
+    {
+     "stage": "totonou",
+     "lighting": "day",
+     "beforeMs": [
+      65.815833,
+      65.327499
+     ],
+     "afterMs": [
+      67.065416,
+      66.436083
+     ],
+     "ratios": [
+      1.019,
+      1.017
+     ],
+     "medianRatio": 1.018,
+     "metrics": {
+      "before": {
+       "drawCalls": "79",
+       "triangles": "450969",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "79",
+       "triangles": "450969",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      7.26,
+      7.3
+     ],
+     "afterIntervalMs": [
+      7.39,
+      7.38
+     ],
+     "intervalRatios": [
+      1.018,
+      1.011
+     ],
+     "medianIntervalRatio": 1.014
+    },
+    {
+     "stage": "totonou",
+     "lighting": "evening",
+     "beforeMs": [
+      86.490999,
+      87.100374
+     ],
+     "afterMs": [
+      87.893624,
+      87.912
+     ],
+     "ratios": [
+      1.016,
+      1.009
+     ],
+     "medianRatio": 1.013,
+     "metrics": {
+      "before": {
+       "drawCalls": "80",
+       "triangles": "451449",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "80",
+       "triangles": "451449",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      9.12,
+      9.16
+     ],
+     "afterIntervalMs": [
+      9.25,
+      9.25
+     ],
+     "intervalRatios": [
+      1.014,
+      1.01
+     ],
+     "medianIntervalRatio": 1.012
+    },
+    {
+     "stage": "totonou",
+     "lighting": "night",
+     "beforeMs": [
+      93.300874,
+      93.514124
+     ],
+     "afterMs": [
+      93.612791,
+      93.647624
+     ],
+     "ratios": [
+      1.003,
+      1.001
+     ],
+     "medianRatio": 1.002,
+     "metrics": {
+      "before": {
+       "drawCalls": "80",
+       "triangles": "451449",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      },
+      "after": {
+       "drawCalls": "80",
+       "triangles": "451449",
+       "prepassMeshes": "126",
+       "pixelRatio": "1"
+      }
+     },
+     "beforeIntervalMs": [
+      9.65,
+      9.65
+     ],
+     "afterIntervalMs": [
+      9.76,
+      9.72
+     ],
+     "intervalRatios": [
+      1.011,
+      1.007
+     ],
+     "medianIntervalRatio": 1.009
+    }
+   ]
+  }
+ }
+}

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createSeasonColors, EVERGREEN_WINTER, FERN_AUTUMN } from './season';
+import { createSeasonColors, EVERGREEN_WINTER, FERN_AUTUMN, FERN_WINTER } from './season';
 
 function tree(...names: string[]) {
   const root = new THREE.Group();
@@ -112,7 +112,7 @@ describe('season colors', () => {
     expect(materials[0].color.equals(original)).toBe(true);
   });
 
-  it('turns the tinted fern ramps in autumn only and returns them to white', () => {
+  it('turns the tinted fern ramps in autumn and winter and returns them to white', () => {
     const { root, materials } = tree('V3 | fern 1', 'V3 | fern 2');
     // Only ramps tinted by their color (modelMaterials.ts) take it.
     materials[0].defines = { SUI_NOISE_TINT: '' };
@@ -125,6 +125,9 @@ describe('season colors', () => {
     expect(materials[0].color.equals(FERN_AUTUMN[1])).toBe(true);
     expect(materials[1].color.equals(untinted)).toBe(true);
     expect(seasons.update('winter')).toBe(true);
+    expect(materials[0].color.equals(FERN_WINTER[1])).toBe(true);
+    expect(materials[1].color.equals(untinted)).toBe(true);
+    expect(seasons.update('spring')).toBe(true);
     expect(materials[0].color.equals(new THREE.Color(1, 1, 1))).toBe(true);
   });
 });
