@@ -1,0 +1,157 @@
+{
+ "metric": "after \u00f7 before (misted sauna panes; product builds), first and second pair",
+ "captures": "resolution-shimmer.visual.ts SHIMMER_FIXED=1 SHIMMER_CONTROLLED=1 SHIMMER_RATIOS=1.5, default views",
+ "order": "B1 A1 A2 B2",
+ "views": [
+  {
+   "view": "sauna-day",
+   "pixel": [
+    0.887,
+    0.887
+   ],
+   "tile": [
+    0.889,
+    0.889
+   ],
+   "tileP99": [
+    0.891,
+    0.891
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "sauna-evening",
+   "pixel": [
+    0.935,
+    0.935
+   ],
+   "tile": [
+    0.934,
+    0.934
+   ],
+   "tileP99": [
+    0.868,
+    0.868
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "totonou-day",
+   "pixel": [
+    1.0,
+    1.0
+   ],
+   "tile": [
+    1.0,
+    1.0
+   ],
+   "tileP99": [
+    1.0,
+    1.0
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "totonou-evening",
+   "pixel": [
+    1.0,
+    1.0
+   ],
+   "tile": [
+    1.0,
+    1.0
+   ],
+   "tileP99": [
+    1.0,
+    1.0
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "water-day",
+   "pixel": [
+    0.974,
+    0.974
+   ],
+   "tile": [
+    0.974,
+    0.974
+   ],
+   "tileP99": [
+    0.945,
+    0.945
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "water-evening",
+   "pixel": [
+    0.969,
+    0.969
+   ],
+   "tile": [
+    0.972,
+    0.972
+   ],
+   "tileP99": [
+    0.958,
+    0.958
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  }
+ ]
+}
