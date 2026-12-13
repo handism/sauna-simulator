@@ -1,0 +1,2313 @@
+{
+  "note": "Controlled rotation-compensated L* residual, not perceptual flicker or FPS. Gradient includes removal of aliasing and is not a pure blur metric.",
+  "reportSHA256": "2565afeb56e06b8599242539466cf9e6785f03d4b6c99c3e62a4fc679e55f2c8",
+  "inputs": {
+    "browser": "158.0.8127.108",
+    "query": "",
+    "quality": "standard",
+    "sourceHash": "a0357227ccdaa8e4b2c8df24e556a328d8aeebdf0d6cf83aed53d7d3cf270402",
+    "headingSteps": 0,
+    "yawPerStep": 0.004,
+    "framesPerStep": 2,
+    "controlledFrames": true
+  },
+  "comparisons": [
+    {
+      "stage": "sauna",
+      "lighting": "day",
+      "ratio": 1.5,
+      "pair": [
+        "before1",
+        "after1"
+      ],
+      "relative": {
+        "pixel": 0.9898682877406283,
+        "tile": 0.9940711462450592,
+        "tileP99": 1.0065879769420807
+      }
+    },
+    {
+      "stage": "sauna",
+      "lighting": "evening",
+      "ratio": 1.5,
+      "pair": [
+        "before1",
+        "after1"
+      ],
+      "relative": {
+        "pixel": 1.0141388174807198,
+        "tile": 1.0198412698412698,
+        "tileP99": 1.0285965684117906
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "day",
+      "ratio": 1.5,
+      "pair": [
+        "before1",
+        "after1"
+      ],
+      "relative": {
+        "pixel": 0.9754293262879788,
+        "tile": 1.0088427527873896,
+        "tileP99": 1.0163237544635266
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "evening",
+      "ratio": 1.5,
+      "pair": [
+        "before1",
+        "after1"
+      ],
+      "relative": {
+        "pixel": 0.9781076623181886,
+        "tile": 1.0274314214463842,
+        "tileP99": 1.0396740053200522
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "day",
+      "ratio": 1.5,
+      "pair": [
+        "before1",
+        "after1"
+      ],
+      "relative": {
+        "pixel": 0.9663187855787476,
+        "tile": 1.0173775671406005,
+        "tileP99": 1.0065914866581958
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "evening",
+      "ratio": 1.5,
+      "pair": [
+        "before1",
+        "after1"
+      ],
+      "relative": {
+        "pixel": 0.9771875509206452,
+        "tile": 1.038981288981289,
+        "tileP99": 1.044716692189893
+      }
+    },
+    {
+      "stage": "sauna",
+      "lighting": "day",
+      "ratio": 1.5,
+      "pair": [
+        "before2",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 0.9898682877406283,
+        "tile": 0.9940711462450592,
+        "tileP99": 1.0060356652949247
+      }
+    },
+    {
+      "stage": "sauna",
+      "lighting": "evening",
+      "ratio": 1.5,
+      "pair": [
+        "before2",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 1.0141388174807198,
+        "tile": 1.0198412698412698,
+        "tileP99": 1.0276923076923077
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "day",
+      "ratio": 1.5,
+      "pair": [
+        "before2",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 0.9754293262879788,
+        "tile": 1.0088427527873896,
+        "tileP99": 1.0162085576650608
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "evening",
+      "ratio": 1.5,
+      "pair": [
+        "before2",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 0.9781076623181886,
+        "tile": 1.0274314214463842,
+        "tileP99": 1.0397917020433576
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "day",
+      "ratio": 1.5,
+      "pair": [
+        "before2",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 0.9663187855787476,
+        "tile": 1.0173775671406005,
+        "tileP99": 1.0066714319752204
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "evening",
+      "ratio": 1.5,
+      "pair": [
+        "before2",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 0.9771875509206452,
+        "tile": 1.038981288981289,
+        "tileP99": 1.0443968156766688
+      }
+    }
+  ],
+  "replayResidualRatios": [
+    {
+      "stage": "sauna",
+      "lighting": "day",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0005489980785067
+      }
+    },
+    {
+      "stage": "sauna",
+      "lighting": "evening",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0008798944126704
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "day",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0001133594059968
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "evening",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 0.9998868074027959
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "day",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 0.9999205844980941
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "evening",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0003062787136294
+      }
+    },
+    {
+      "stage": "sauna",
+      "lighting": "day",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0
+      }
+    },
+    {
+      "stage": "sauna",
+      "lighting": "evening",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "day",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0
+      }
+    },
+    {
+      "stage": "totonou",
+      "lighting": "evening",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "day",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0
+      }
+    },
+    {
+      "stage": "water",
+      "lighting": "evening",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "relative": {
+        "pixel": 1.0,
+        "tile": 1.0,
+        "tileP99": 1.0
+      }
+    }
+  ],
+  "static": [
+    {
+      "file": "sauna-day-1.5-0.png",
+      "maxRGB": 182.0
+    },
+    {
+      "file": "sauna-evening-1.5-0.png",
+      "maxRGB": 160.0
+    },
+    {
+      "file": "water-day-1.5-0.png",
+      "maxRGB": 201.0
+    },
+    {
+      "file": "water-evening-1.5-0.png",
+      "maxRGB": 191.0
+    },
+    {
+      "file": "totonou-day-1.5-0.png",
+      "maxRGB": 202.0
+    },
+    {
+      "file": "totonou-evening-1.5-0.png",
+      "maxRGB": 205.0
+    }
+  ],
+  "gradients": [
+    {
+      "file": "sauna-day-1.5-12.png",
+      "relative": [
+        0.9951742418684634,
+        0.9951630068872946
+      ]
+    },
+    {
+      "file": "sauna-evening-1.5-12.png",
+      "relative": [
+        1.014199593385552,
+        1.0142036922326227
+      ]
+    },
+    {
+      "file": "water-day-1.5-12.png",
+      "relative": [
+        0.9817117015885768,
+        0.9817109483476307
+      ]
+    },
+    {
+      "file": "water-evening-1.5-12.png",
+      "relative": [
+        0.9945031317275197,
+        0.994505317905101
+      ]
+    },
+    {
+      "file": "totonou-day-1.5-12.png",
+      "relative": [
+        0.985402994409661,
+        0.9854095480139584
+      ]
+    },
+    {
+      "file": "totonou-evening-1.5-12.png",
+      "relative": [
+        0.9951038207488512,
+        0.9951077802027201
+      ]
+    }
+  ],
+  "replay": [
+    {
+      "file": "sauna-day-1.5-0.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 6.17283950617284e-07,
+      "changedPixels": 3
+    },
+    {
+      "file": "sauna-day-1.5-0.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "sauna-day-1.5-1.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 4.6296296296296297e-07,
+      "changedPixels": 1
+    },
+    {
+      "file": "sauna-day-1.5-1.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.6975308641975308e-06,
+      "changedPixels": 5
+    },
+    {
+      "file": "sauna-day-1.5-2.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.00031141975308641973,
+      "changedPixels": 1758
+    },
+    {
+      "file": "sauna-day-1.5-2.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.623456790123457e-06,
+      "changedPixels": 10
+    },
+    {
+      "file": "sauna-day-1.5-3.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0005987654320987654,
+      "changedPixels": 3493
+    },
+    {
+      "file": "sauna-day-1.5-3.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.3148148148148148e-06,
+      "changedPixels": 13
+    },
+    {
+      "file": "sauna-day-1.5-4.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0008618827160493827,
+      "changedPixels": 5115
+    },
+    {
+      "file": "sauna-day-1.5-4.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.234567901234568e-06,
+      "changedPixels": 6
+    },
+    {
+      "file": "sauna-day-1.5-5.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0010868827160493827,
+      "changedPixels": 6372
+    },
+    {
+      "file": "sauna-day-1.5-5.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.388888888888889e-06,
+      "changedPixels": 7
+    },
+    {
+      "file": "sauna-day-1.5-6.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0012972222222222222,
+      "changedPixels": 7649
+    },
+    {
+      "file": "sauna-day-1.5-6.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.3148148148148148e-06,
+      "changedPixels": 12
+    },
+    {
+      "file": "sauna-day-1.5-7.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0014878086419753086,
+      "changedPixels": 8787
+    },
+    {
+      "file": "sauna-day-1.5-7.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.0061728395061727e-06,
+      "changedPixels": 12
+    },
+    {
+      "file": "sauna-day-1.5-8.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0016189814814814814,
+      "changedPixels": 9586
+    },
+    {
+      "file": "sauna-day-1.5-8.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 3.0864197530864196e-06,
+      "changedPixels": 17
+    },
+    {
+      "file": "sauna-day-1.5-9.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0017546296296296296,
+      "changedPixels": 10446
+    },
+    {
+      "file": "sauna-day-1.5-9.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.623456790123457e-06,
+      "changedPixels": 16
+    },
+    {
+      "file": "sauna-day-1.5-10.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0018598765432098765,
+      "changedPixels": 10922
+    },
+    {
+      "file": "sauna-day-1.5-10.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.469135802469136e-06,
+      "changedPixels": 11
+    },
+    {
+      "file": "sauna-day-1.5-11.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0019873456790123457,
+      "changedPixels": 11743
+    },
+    {
+      "file": "sauna-day-1.5-11.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.469135802469136e-06,
+      "changedPixels": 13
+    },
+    {
+      "file": "sauna-day-1.5-12.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0020578703703703705,
+      "changedPixels": 12134
+    },
+    {
+      "file": "sauna-day-1.5-12.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 2.469135802469136e-06,
+      "changedPixels": 16
+    },
+    {
+      "file": "sauna-evening-1.5-0.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 3.08641975308642e-07,
+      "changedPixels": 2
+    },
+    {
+      "file": "sauna-evening-1.5-0.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.54320987654321e-07,
+      "changedPixels": 1
+    },
+    {
+      "file": "sauna-evening-1.5-1.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 7.716049382716049e-07,
+      "changedPixels": 3
+    },
+    {
+      "file": "sauna-evening-1.5-1.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.54320987654321e-07,
+      "changedPixels": 1
+    },
+    {
+      "file": "sauna-evening-1.5-2.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.00014506172839506173,
+      "changedPixels": 864
+    },
+    {
+      "file": "sauna-evening-1.5-2.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 7.716049382716049e-07,
+      "changedPixels": 5
+    },
+    {
+      "file": "sauna-evening-1.5-3.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 0.00027376543209876544,
+      "changedPixels": 1665
+    },
+    {
+      "file": "sauna-evening-1.5-3.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 7.716049382716049e-07,
+      "changedPixels": 5
+    },
+    {
+      "file": "sauna-evening-1.5-4.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.00041512345679012346,
+      "changedPixels": 2498
+    },
+    {
+      "file": "sauna-evening-1.5-4.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 4.6296296296296297e-07,
+      "changedPixels": 3
+    },
+    {
+      "file": "sauna-evening-1.5-5.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0005290123456790124,
+      "changedPixels": 3209
+    },
+    {
+      "file": "sauna-evening-1.5-5.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 6.17283950617284e-07,
+      "changedPixels": 4
+    },
+    {
+      "file": "sauna-evening-1.5-6.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0006276234567901234,
+      "changedPixels": 3792
+    },
+    {
+      "file": "sauna-evening-1.5-6.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.6975308641975308e-06,
+      "changedPixels": 11
+    },
+    {
+      "file": "sauna-evening-1.5-7.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0007072530864197531,
+      "changedPixels": 4295
+    },
+    {
+      "file": "sauna-evening-1.5-7.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.6975308641975308e-06,
+      "changedPixels": 11
+    },
+    {
+      "file": "sauna-evening-1.5-8.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0007733024691358025,
+      "changedPixels": 4691
+    },
+    {
+      "file": "sauna-evening-1.5-8.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 9.259259259259259e-07,
+      "changedPixels": 5
+    },
+    {
+      "file": "sauna-evening-1.5-9.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0008574074074074074,
+      "changedPixels": 5156
+    },
+    {
+      "file": "sauna-evening-1.5-9.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 3.3950617283950617e-06,
+      "changedPixels": 18
+    },
+    {
+      "file": "sauna-evening-1.5-10.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0009069444444444445,
+      "changedPixels": 5493
+    },
+    {
+      "file": "sauna-evening-1.5-10.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 3.2407407407407406e-06,
+      "changedPixels": 17
+    },
+    {
+      "file": "sauna-evening-1.5-11.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0009518518518518518,
+      "changedPixels": 5797
+    },
+    {
+      "file": "sauna-evening-1.5-11.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 4.783950617283951e-06,
+      "changedPixels": 25
+    },
+    {
+      "file": "sauna-evening-1.5-12.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0009674382716049382,
+      "changedPixels": 5902
+    },
+    {
+      "file": "sauna-evening-1.5-12.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 3.7037037037037037e-06,
+      "changedPixels": 21
+    },
+    {
+      "file": "water-day-1.5-0.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-0.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-1.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-1.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-2.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0002728395061728395,
+      "changedPixels": 1527
+    },
+    {
+      "file": "water-day-1.5-2.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-3.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0005236111111111111,
+      "changedPixels": 3022
+    },
+    {
+      "file": "water-day-1.5-3.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-4.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0007739197530864198,
+      "changedPixels": 4480
+    },
+    {
+      "file": "water-day-1.5-4.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-5.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0009731481481481481,
+      "changedPixels": 5721
+    },
+    {
+      "file": "water-day-1.5-5.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-6.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0011515432098765431,
+      "changedPixels": 6768
+    },
+    {
+      "file": "water-day-1.5-6.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-7.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0012785493827160493,
+      "changedPixels": 7509
+    },
+    {
+      "file": "water-day-1.5-7.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-8.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0014353395061728394,
+      "changedPixels": 8434
+    },
+    {
+      "file": "water-day-1.5-8.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-9.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0015240740740740742,
+      "changedPixels": 8967
+    },
+    {
+      "file": "water-day-1.5-9.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-10.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 6.0,
+      "meanRGB": 0.0016114197530864198,
+      "changedPixels": 9472
+    },
+    {
+      "file": "water-day-1.5-10.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-11.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0016824074074074074,
+      "changedPixels": 9903
+    },
+    {
+      "file": "water-day-1.5-11.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-day-1.5-12.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0018486111111111112,
+      "changedPixels": 10838
+    },
+    {
+      "file": "water-day-1.5-12.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-0.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-0.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.54320987654321e-07,
+      "changedPixels": 1
+    },
+    {
+      "file": "water-evening-1.5-1.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.54320987654321e-07,
+      "changedPixels": 1
+    },
+    {
+      "file": "water-evening-1.5-1.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-2.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.00020169753086419752,
+      "changedPixels": 1112
+    },
+    {
+      "file": "water-evening-1.5-2.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-3.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0003970679012345679,
+      "changedPixels": 2279
+    },
+    {
+      "file": "water-evening-1.5-3.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-4.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0005555555555555556,
+      "changedPixels": 3229
+    },
+    {
+      "file": "water-evening-1.5-4.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-5.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 6.0,
+      "meanRGB": 0.0006969135802469136,
+      "changedPixels": 4121
+    },
+    {
+      "file": "water-evening-1.5-5.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 3.08641975308642e-07,
+      "changedPixels": 2
+    },
+    {
+      "file": "water-evening-1.5-6.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0007878086419753086,
+      "changedPixels": 4699
+    },
+    {
+      "file": "water-evening-1.5-6.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-7.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0009010802469135803,
+      "changedPixels": 5418
+    },
+    {
+      "file": "water-evening-1.5-7.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 4.6296296296296297e-07,
+      "changedPixels": 2
+    },
+    {
+      "file": "water-evening-1.5-8.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0010016975308641976,
+      "changedPixels": 6027
+    },
+    {
+      "file": "water-evening-1.5-8.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 1.54320987654321e-07,
+      "changedPixels": 1
+    },
+    {
+      "file": "water-evening-1.5-9.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0010157407407407407,
+      "changedPixels": 6127
+    },
+    {
+      "file": "water-evening-1.5-9.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-10.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0011016975308641974,
+      "changedPixels": 6601
+    },
+    {
+      "file": "water-evening-1.5-10.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "water-evening-1.5-11.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0011598765432098766,
+      "changedPixels": 6923
+    },
+    {
+      "file": "water-evening-1.5-11.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 1.0,
+      "meanRGB": 3.08641975308642e-07,
+      "changedPixels": 2
+    },
+    {
+      "file": "water-evening-1.5-12.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.001141820987654321,
+      "changedPixels": 6856
+    },
+    {
+      "file": "water-evening-1.5-12.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-0.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-0.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-1.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-1.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-2.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0004748456790123457,
+      "changedPixels": 2521
+    },
+    {
+      "file": "totonou-day-1.5-2.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-3.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0009097222222222222,
+      "changedPixels": 5079
+    },
+    {
+      "file": "totonou-day-1.5-3.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-4.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0012953703703703703,
+      "changedPixels": 7329
+    },
+    {
+      "file": "totonou-day-1.5-4.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-5.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0016564814814814814,
+      "changedPixels": 9370
+    },
+    {
+      "file": "totonou-day-1.5-5.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-6.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 5.0,
+      "meanRGB": 0.001978240740740741,
+      "changedPixels": 11213
+    },
+    {
+      "file": "totonou-day-1.5-6.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-7.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.002237345679012346,
+      "changedPixels": 12670
+    },
+    {
+      "file": "totonou-day-1.5-7.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-8.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.002515432098765432,
+      "changedPixels": 14256
+    },
+    {
+      "file": "totonou-day-1.5-8.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-9.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0026876543209876542,
+      "changedPixels": 15268
+    },
+    {
+      "file": "totonou-day-1.5-9.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-10.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.0028483024691358023,
+      "changedPixels": 16229
+    },
+    {
+      "file": "totonou-day-1.5-10.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-11.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.003014814814814815,
+      "changedPixels": 17231
+    },
+    {
+      "file": "totonou-day-1.5-11.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-day-1.5-12.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 4.0,
+      "meanRGB": 0.003174074074074074,
+      "changedPixels": 17989
+    },
+    {
+      "file": "totonou-day-1.5-12.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-0.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-0.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-1.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-1.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-2.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.00028024691358024693,
+      "changedPixels": 1569
+    },
+    {
+      "file": "totonou-evening-1.5-2.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-3.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0005382716049382716,
+      "changedPixels": 3137
+    },
+    {
+      "file": "totonou-evening-1.5-3.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-4.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0007425925925925925,
+      "changedPixels": 4357
+    },
+    {
+      "file": "totonou-evening-1.5-4.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-5.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0009424382716049383,
+      "changedPixels": 5606
+    },
+    {
+      "file": "totonou-evening-1.5-5.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-6.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 5.0,
+      "meanRGB": 0.001119135802469136,
+      "changedPixels": 6686
+    },
+    {
+      "file": "totonou-evening-1.5-6.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-7.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0012404320987654321,
+      "changedPixels": 7405
+    },
+    {
+      "file": "totonou-evening-1.5-7.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-8.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0013709876543209877,
+      "changedPixels": 8213
+    },
+    {
+      "file": "totonou-evening-1.5-8.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-9.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0014782407407407407,
+      "changedPixels": 8910
+    },
+    {
+      "file": "totonou-evening-1.5-9.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-10.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 2.0,
+      "meanRGB": 0.0015378086419753087,
+      "changedPixels": 9242
+    },
+    {
+      "file": "totonou-evening-1.5-10.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-11.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0016526234567901235,
+      "changedPixels": 9954
+    },
+    {
+      "file": "totonou-evening-1.5-11.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    },
+    {
+      "file": "totonou-evening-1.5-12.png",
+      "pair": [
+        "before1",
+        "before2"
+      ],
+      "maxRGB": 3.0,
+      "meanRGB": 0.0016888888888888889,
+      "changedPixels": 10245
+    },
+    {
+      "file": "totonou-evening-1.5-12.png",
+      "pair": [
+        "after1",
+        "after2"
+      ],
+      "maxRGB": 0.0,
+      "meanRGB": 0.0,
+      "changedPixels": 0
+    }
+  ],
+  "pngSHA256": {
+    "before1": {
+      "sauna-day-1.5-0.png": "7d19bdc8d8e432d4dcf96aea06dcf822c50114a936928df3cfd1e40e05fcd5f2",
+      "sauna-day-1.5-1.png": "bf7f330a7bbb32d56ca082d5bb3b4fe25113324e885df25ce2d087f594675b44",
+      "sauna-day-1.5-2.png": "2b21620f2abcf831f187b4f708d5f95043b2b804be05b27c6c8de68f0f168aab",
+      "sauna-day-1.5-3.png": "1e6456e1605e150faf245f001e7f92f03d6b73bff0532a9925e86e86dedb34aa",
+      "sauna-day-1.5-4.png": "dd5002127f908876ce1100f81f0f82e44e20bb95666cd411956fae6da8520850",
+      "sauna-day-1.5-5.png": "6adc4344e862a86183a0a8e7976e543df9c3eda1988f24efe29336e2f28de87e",
+      "sauna-day-1.5-6.png": "ac2553eb498be58810a51ccb35479845528a0dd2309abe27e61ea19313d408b6",
+      "sauna-day-1.5-7.png": "304155fd269072626a5618074ef2909b41825ba71d8cb3e19965e1645cd41db1",
+      "sauna-day-1.5-8.png": "f21941cc72018152713b9069f0167f7ea8e2b7198eae627d5e9c4720aeed9bac",
+      "sauna-day-1.5-9.png": "cce263d0a85e885ebc5fef44e1a450dce4d7d452219e017449bbc2bf1067c8d6",
+      "sauna-day-1.5-10.png": "6b9a90b2325a2722de8174ba3e880604982fb2a70e22a6633ee5184048e6c764",
+      "sauna-day-1.5-11.png": "c1c5743cc0f6ae6f047f837c7d4412782a03294f7efc5c08b51f5375a3fc4a2b",
+      "sauna-day-1.5-12.png": "dc588a1289b0f577a12fa3ee97bd127e2d25b9ee9cbc345c5f3a9b1591874711",
+      "sauna-evening-1.5-0.png": "7b87d9377b42b3dcf89fcbd4e168f614320e6076d151f97a358cbe9318f4abd3",
+      "sauna-evening-1.5-1.png": "90c41b48b4d9fbb9f6f15148d196848bf6bcf6d6f8181b57f34e3a0a40f453a1",
+      "sauna-evening-1.5-2.png": "1e2ed889cffad5299e8ee786282ca63408994ab2e53a1d9d3b0eb5c7805f61ed",
+      "sauna-evening-1.5-3.png": "95ab84f27592f0b9c2a8979173f9b0e8d8611a72a3c21eca85157d97b42b6ad4",
+      "sauna-evening-1.5-4.png": "bd6abee4df38fdb07114bd2dbaf9ba87eb696394c5a8e87f5207ea9eb04356e1",
+      "sauna-evening-1.5-5.png": "6b18982b72ed08815e858d980551a899ce99ab23bf12e09e4a70215c4b93f512",
+      "sauna-evening-1.5-6.png": "7ae4de031fe554d9189bcea0b919f9eb69ce948cbfa7d19973f8ca71cdef7da5",
+      "sauna-evening-1.5-7.png": "238c06382c5d5f7ab9953a3b1c39da3a1917f97190930fbaf7457e9b88e6a423",
+      "sauna-evening-1.5-8.png": "548adee47763a81b88479c0d1804425e70d5555120653bdfcf47f8195c3823ea",
+      "sauna-evening-1.5-9.png": "70a4f4c9104d6540fcd0af2b1c1923232b762f087832e103c08fb57c97fa24af",
+      "sauna-evening-1.5-10.png": "cb9f98e63d65469dbc379e397420785f1bbc5f393518b7603368444e1b63d63d",
+      "sauna-evening-1.5-11.png": "fdcb2e383aa3bb30fa720319379111f89275d79e00187299d6403e7879ed7014",
+      "sauna-evening-1.5-12.png": "8ea5333ec6ee068f6fb8c96b6cb2a2616f19f675ba40024fac397d50a703041a",
+      "water-day-1.5-0.png": "6d8ed560137a12fc38ffc295e858520899733df5814387beee9ed8d6b14589c7",
+      "water-day-1.5-1.png": "fc3134ebae83abffe39c410be5450c907aa600a9d9755776fa737526cc40a126",
+      "water-day-1.5-2.png": "45e48a5e145d5bfba4a2013e9fa9e5b221aa1825a1c9b648887d49ca03c87856",
+      "water-day-1.5-3.png": "6b3633e65bfe8e961324570fc81f2e961204a0ec40cd5ccf2ff52b641676e026",
+      "water-day-1.5-4.png": "8a4d5865c26efacd44034369f4e11384fd3b7dae2fad4399050afdfe7def373b",
+      "water-day-1.5-5.png": "1ea685140c33915ff3b6a56d590f44ba28524bccea8db44b2a66c5559e19f45a",
+      "water-day-1.5-6.png": "56bf6e65015ed22dfafe50fc61b837a88358bb239038a186dfca8bf90c35235e",
+      "water-day-1.5-7.png": "60a6fcef10f7952e5c473a43eb6215f46a34bec83c8b39f6218b6eb95706ee14",
+      "water-day-1.5-8.png": "792735fb22729c4bd71b1a824a1f69f8ea7e34beebfe12789465525318579e31",
+      "water-day-1.5-9.png": "e28a0004dd030675c4e63135d4b9094819868f542be6895601cec1bcdce86992",
+      "water-day-1.5-10.png": "ca6f529e20ec9be2a888ddb316bfed7f9728c3d6b524a8e8ebb5073cab01a249",
+      "water-day-1.5-11.png": "3eea2c40eaeb2be0392c1396d5e2b7f6b92f9984d9961a873a0026ee85c366a7",
+      "water-day-1.5-12.png": "66a96c951ef27cfcfdb5cd2bac108f0cafa6627052c17cff5d434c8ba5c4b191",
+      "water-evening-1.5-0.png": "9f192295fcc1304c207f4a4555d44345be942f282a2fdedea91b92a36927098a",
+      "water-evening-1.5-1.png": "9ee19d9a22ae2c43e87099a236f4063b8a39bf7ac1cebb69c63a2272e7ba9315",
+      "water-evening-1.5-2.png": "42e49e300e7cb7857a9040cf6ab44e6676afe1a8103c8e6815dc5ce0d851e64e",
+      "water-evening-1.5-3.png": "6d5f7dcb56281e9de9a0b6189f24fd553954b4714b64982f8840ff7751bd3979",
+      "water-evening-1.5-4.png": "2ed15dc38b9fec33d13ff03742347bd58c847f1f555425556ac1cd697056dcb0",
+      "water-evening-1.5-5.png": "a5e16dff223ba33f2232a7f0831a456914eda18caa90177278e6a72f807c19fa",
+      "water-evening-1.5-6.png": "d94840a0f08f05708f3bd0676beb39313c2c9bd62b046e7a70b6c96de308035c",
+      "water-evening-1.5-7.png": "272fab06f82b21701870a1e9340a883fdcd8e673580c458b90d4862bab7cc426",
+      "water-evening-1.5-8.png": "8b240cbd7ae94e61977a3270c8a324cbcaae2e3bd00b037fde22ed4e2cc955c1",
+      "water-evening-1.5-9.png": "ba3a353727c2025746bd8bccd77ccdfe2942492fbe13242c1796ad35edee0808",
+      "water-evening-1.5-10.png": "a45e88921b6f8343a9f6feb689ed39630d6788ae74c017fa78a31e2dbf8a5f86",
+      "water-evening-1.5-11.png": "35438aad63844e1464f214dac511c360a82502ce17d55fb7939d5c04b09c3d64",
+      "water-evening-1.5-12.png": "b3eddde5ccec64be66e12e23076c97b97d3c5472d2cf148de01699790460a232",
+      "totonou-day-1.5-0.png": "0c5b61c490b1182dc9ee2e2eb3c240e4bcaf490677f292ae7ae60854bc63f73f",
+      "totonou-day-1.5-1.png": "f2d1749373cacb158f14618eda1fa8157d08c78a145d0f72041a8643a399f556",
+      "totonou-day-1.5-2.png": "35a47bd56e970acada1e3c3ea0c4ac56ea85f63280dd9a6e335aa5ce2536fdca",
+      "totonou-day-1.5-3.png": "ec3979a2095e144db1692cb0ab1e71954914fa7046baf666f0f021ade74bbc6a",
+      "totonou-day-1.5-4.png": "2f43ec6c0197cb817d522846809e6d3dfbf028115fa8d8a491bbf88563f7c819",
+      "totonou-day-1.5-5.png": "ae181ad37d7ee25d774e2b5917209ecfb3ea424287083aa2d00bc530acc2b54d",
+      "totonou-day-1.5-6.png": "696f9f949fc422d48fc8bd2baf750e23eaaf5fc9866d955c69d7d6deeb921675",
+      "totonou-day-1.5-7.png": "6aa0ca1a7bad4d80709c864d5728ff743078d1f73308ae5b097a75d1cb630b12",
+      "totonou-day-1.5-8.png": "7d2ed834ef68d877f36a8f10d07c73d79bd0897f6f6ce111b2498f0ae83fd81a",
+      "totonou-day-1.5-9.png": "047e47dc86b79f5d692a57717d88ec6f5a81b9902b9d32af3a07a1d7d20ce9b2",
+      "totonou-day-1.5-10.png": "4fed243936fa3d91709b88d885e01bae97eef594f7c0aef1df148eda38799e2d",
+      "totonou-day-1.5-11.png": "6df126d784c9459626f2e39c400885db7b53c658d01356487557baabdf332537",
+      "totonou-day-1.5-12.png": "d068c1e842f75cd6b7c6ce46bc0479548c3cd6d9b035057a7876d4a29dcdfe4d",
+      "totonou-evening-1.5-0.png": "70617d63856e5f26e3b10a25a1fadc24c953c87c45dd717ec88eb540add1c0bb",
+      "totonou-evening-1.5-1.png": "20232031e67da48b2feebe83ca436a7d11665e21014a3d6e03bc586acbadd2b7",
+      "totonou-evening-1.5-2.png": "79f509bd1fd91f566a91866401ce7fba99c620e6d9eb4d33735d56e52a709e65",
+      "totonou-evening-1.5-3.png": "f2ed9d40a9335a314df2479e1ab0a5c1f86ce4bbd58379919e343851af82c114",
+      "totonou-evening-1.5-4.png": "78ca797903c5c98d364a65e400437e0237886b6b249abb739ab7e27ecd17f7bd",
+      "totonou-evening-1.5-5.png": "1d4c0310888a63102b474b2e699a95941553711bb36a319cfdba75971cfad39e",
+      "totonou-evening-1.5-6.png": "7d23ac8af6c0c8c90ad98b7e6f18fccd140ae9d821070e6f7d9d1932c8d17cea",
+      "totonou-evening-1.5-7.png": "928b1fe08fc77ed765a98fa7693fdd6d2b1c6934d0ef7baa569c6a7cacb31698",
+      "totonou-evening-1.5-8.png": "da0c5c39989d979b2bfd32b48efb036f6254ee774e829a7ddb8bf2c146f21e90",
+      "totonou-evening-1.5-9.png": "7f67da445a2e64b4ad52fdcc73d994cb82c467234c47996afd1b508b859c221b",
+      "totonou-evening-1.5-10.png": "e0867349127b8c6da936d47fedf789cc704107a909caa17cfbf41cd0ffe02318",
+      "totonou-evening-1.5-11.png": "092cbf31125dfec531c70069dd20b21ca490635e355d4a0d1fe1b490df44acb4",
+      "totonou-evening-1.5-12.png": "d868fb4a13b3250357f69f1c7d638311ca6bbb69fdac5615cbd57001e48b1b96"
+    },
+    "after1": {
+      "sauna-day-1.5-0.png": "5c249aecbd527f1b70fb25fc8ba49b40c2f08f65d2635af790e1f8e50ad42c35",
+      "sauna-day-1.5-1.png": "51b5f03b1f35038ad0bc2757f153a84847f41c1d05352b9b50e9fc8976d1d277",
+      "sauna-day-1.5-2.png": "7162ad5310185e7cb488b3c220153fdfe293e1c2849da7ea5858635ba52856b7",
+      "sauna-day-1.5-3.png": "b431e67c26873e196b53efde95383dd0c2020e96c6c3aa2912742688d01d3ead",
+      "sauna-day-1.5-4.png": "62cc3fb1c1dfb4f607ea9ad6f396dae07d78dd3eb93910c486c63ef68b712239",
+      "sauna-day-1.5-5.png": "2d8b8ef0aece8cc4ca6e307b3509e9bde162b5b6b9dccdeec19d72db60cf38f1",
+      "sauna-day-1.5-6.png": "155aa48e50e887e03bba41dd07fa37dd30f18fa6354cc6a65d8e35d931238657",
+      "sauna-day-1.5-7.png": "dbe7c58f4a7500925493291c446115699bad09aa56098801eb40eb21a3a621d0",
+      "sauna-day-1.5-8.png": "5c59cc028a37b2d761cbbd1288f60b2115d62350b62036a056a69dc83d3001a1",
+      "sauna-day-1.5-9.png": "31208df1dc6fbbe8ea9a719c096d17970f6d1911fc309dd6a06230990e7ac2c5",
+      "sauna-day-1.5-10.png": "0399099500542332d564892262a32027b41df513778c73547cead89a59429b32",
+      "sauna-day-1.5-11.png": "3ef09c7341796978992c1c373bd030ea15da610aa78d4fa483eae1e032123b91",
+      "sauna-day-1.5-12.png": "d605476443b40589d6475a1a7e36b0c289bbe39c22f6bf47130c9b1b3c5c74f1",
+      "sauna-evening-1.5-0.png": "2bc3c6a26bc93b53489bf48032ae096d296721969f0ee61076c39b1f3f47c58f",
+      "sauna-evening-1.5-1.png": "7b42e05f2745c72e02b9cd88c3735c21d558ba9bd9c2139a0a91fe2ecf8dc7f9",
+      "sauna-evening-1.5-2.png": "fcd6cf340a70c145a1fd1cb72855ab41286c8a5d2f168d789b2de4c3ebe7faa1",
+      "sauna-evening-1.5-3.png": "2172c23484bcad79859a8a4599bb166769717e8cbd772656560475e0ba659bcc",
+      "sauna-evening-1.5-4.png": "e84567f032269fd42b540512d600a5b57b7758a02726b48ea0ef1e3498965f3d",
+      "sauna-evening-1.5-5.png": "ce7a267a833e26da5a20a19280499c7c3474d5219a288a4a135ff35a5bbef60e",
+      "sauna-evening-1.5-6.png": "265b45bc2e7d1c474bcd3140f6bbdd91141913d46d9663a5720a432a008e76f0",
+      "sauna-evening-1.5-7.png": "480400b6a9e20031d15514ac1656e0b47affc873cfd19c7c45ad028c14322208",
+      "sauna-evening-1.5-8.png": "efba72abc3b06751ab511ff4500eb54bf15c8252203998dd8564ed3e4e31c3e1",
+      "sauna-evening-1.5-9.png": "a38eeb01e6100681442a19a7c6b6ff11184f5f0838bcffa6e8af54d145a4fac6",
+      "sauna-evening-1.5-10.png": "389c4a807553f40e2149a2cf09b40c7256b2dbae45054a2d09b84a002dbb2f6a",
+      "sauna-evening-1.5-11.png": "5f7fe2478fff7a797fd429b6ac0cdd290154563dcf1a24cb9a09c4b25461d7c3",
+      "sauna-evening-1.5-12.png": "09b92cc6c770ab590c322d70acb8127e8e825d3fc9e9af3266943b4d5f283cf1",
+      "water-day-1.5-0.png": "d38e34b9585b18e278459a6ccdbbee25ee72513d94a0905afabae234de081a83",
+      "water-day-1.5-1.png": "e240324782fcced7ce068f081119a8b6f0cdbb3288e8edc2f53d1d1347297a82",
+      "water-day-1.5-2.png": "11c41fa9106a8fc6e1df0ea3e9ce5da653aea80cdbc9c28a2dd1fe1c657354f9",
+      "water-day-1.5-3.png": "aa212e7c3641a0c19e9d71006add2f3f0a84f892c09d3b1f97fd5dd541f4ce3d",
+      "water-day-1.5-4.png": "b10b1dc4041001ac5bea768ef50cf18863fbdab12481e67ff0847d4ac4ebe52a",
+      "water-day-1.5-5.png": "cce3cf6eaa3328b6ed0bc93067ea7a96d3c2a93b9be9834add92f23dd1a68079",
+      "water-day-1.5-6.png": "214b6e574e371c377272259124cde610edf934f434690ae68c48d03b7cad6c5a",
+      "water-day-1.5-7.png": "d020ed933a8c81005d67ec3c266a9d1f715a357b162e24a44ab7abe2330d00f7",
+      "water-day-1.5-8.png": "47796e76ba7bfb51ecef1f1a8ebc05a6924b2a936bd66cf9e00347ac1c2f0178",
+      "water-day-1.5-9.png": "e43db1a08f2d99eb68bb275b474c611a55721a6ef7e2236645d21ed3e3920ac0",
+      "water-day-1.5-10.png": "d83a66b11765838900907b3f08c2ef1499ac0beb8319c6ef61757bfd7a5cd0b8",
+      "water-day-1.5-11.png": "4f5ef74a01eb514c11e04a2bfb5860421b272ee6dc20395bbe1cd995c4573125",
+      "water-day-1.5-12.png": "81798539581ca751c77f5987c1237e3ad2b73b0556858ce3d7b31ab828e4725e",
+      "water-evening-1.5-0.png": "e3b38a6537f288c94ea2cf764a1e8c71a89867b0f527847d4d5cd5e4ccd39209",
+      "water-evening-1.5-1.png": "04205031341c940aaf15e722cabe182b55cb7e6597b972c5add0f7049390bf26",
+      "water-evening-1.5-2.png": "48d0aee5dd19ef99280098fc0effc379e9f235c5629c7b41e06338be09bc794e",
+      "water-evening-1.5-3.png": "26cc7dec76b60055924653e5e5823ff6fadbc9406743195936ff3b6d138e24a5",
+      "water-evening-1.5-4.png": "81918afc908a7a991611c387966c7305d8bbe692bb36fc0004b376e743a1e419",
+      "water-evening-1.5-5.png": "50ae4ef878c9d3adfa1800366d362ca4534e7533b421ca52c0463e412246252a",
+      "water-evening-1.5-6.png": "50a0b50dd03eb7c2e10f0e993182c75b7e2bb52860fb142501b9e7d73bbac4f2",
+      "water-evening-1.5-7.png": "ffb593c6e18457d685c1df9e9972a40fdb74ce624b7485dff6f75da586d65829",
+      "water-evening-1.5-8.png": "f4dbb7e7edc334bbe82fc4493108ac377d57c8663e3832105fe99984b1e3bbeb",
+      "water-evening-1.5-9.png": "3a8a16d253b52f78aff5b45ed587846cd24d712619e51c963a7e80ef4e90f646",
+      "water-evening-1.5-10.png": "6bb9e9585f725a11a0043db8f5a2d0196b28d42c8ece6695b8292eb5238e2970",
+      "water-evening-1.5-11.png": "977effc99347d88e3a603d8fe719d47877784bbc408564bff68bc7d103b4b05f",
+      "water-evening-1.5-12.png": "78869e6903cc37371a9ca785840e55bb7af441afa30c6042db446bb3482560d8",
+      "totonou-day-1.5-0.png": "65fb8262288bbe9f166dde1763129c6a7aeab28b809072f1dfb266c41eb71b5b",
+      "totonou-day-1.5-1.png": "05847736b725031b0090d88a9e39d81868b9e7bb27dbf9c93b18f2fb5b366bee",
+      "totonou-day-1.5-2.png": "ee5bc77a67d1df031c822869c85cb06d1bfa6511984fbf9d178972edc3628123",
+      "totonou-day-1.5-3.png": "a86ac4b79b741fd8fb42fb85b3a45ecf0be1f9ca8a31237fed1edd9c627ea2c4",
+      "totonou-day-1.5-4.png": "87b04b58086d2c9b96d48f57300076dd2a8b154cf4216b4e7e7679a448a3b7ec",
+      "totonou-day-1.5-5.png": "d32bb4f9994e6d5478bb18045a3620c82fe157cba852757e33d27257262d3cf6",
+      "totonou-day-1.5-6.png": "6a5c722b57aaa62f692d309ab36b7e944402726fd3f50d26c1b31081c4eb4a23",
+      "totonou-day-1.5-7.png": "f181cdd12a7bbfefc39de83fa6db5ba15d21aaa2936302ff52eee6edb268b2bf",
+      "totonou-day-1.5-8.png": "283568ec698f771b890c8f7a50abfbff2a325c7e7aedf39744cc248aaa3c6eed",
+      "totonou-day-1.5-9.png": "3b05996f29a66bde0efb99aac94dbc2a62d71909188f3fc2f906f1dcf814ea66",
+      "totonou-day-1.5-10.png": "6865feea351bbcf574e0a50b673bd01a2fd287c73b47ce72663dfdb81e59ae75",
+      "totonou-day-1.5-11.png": "33c0feb4dfbf42b89c6ac74c322904b138d143a67323e2eece11fab4e77cf0d1",
+      "totonou-day-1.5-12.png": "12ebec706b7a72fc04ed4a191fb5d08a10456902b6f73eda1d56b805798be863",
+      "totonou-evening-1.5-0.png": "26ee4ae80be61d74f924da64ac4da34598a2a01df276e932a447acbc33dbce1d",
+      "totonou-evening-1.5-1.png": "9a3c4b480426abaaab0d6c687aca6e7608fef50fe2290258cf363d1e9407736b",
+      "totonou-evening-1.5-2.png": "5539f894bb49ed80c3f78eca4f50e574aa56b6ae59ca342fb1b1f9293bb81e85",
+      "totonou-evening-1.5-3.png": "1de6f7e367fc3434d71196ec7ea185e6a0c6cbbd9ed78f8c945c742126fb533b",
+      "totonou-evening-1.5-4.png": "117bf839fa12502ad6d774f382f175737ad4e7dd3d892131e086ee9e772bfd24",
+      "totonou-evening-1.5-5.png": "e79f2162900e00c5772a1317d315ad2ac082c5d806de3a71820f5f0f283fd4b7",
+      "totonou-evening-1.5-6.png": "f6b978d40bab5ee1f3cfb40772f7db78921cccef96bd822e2e1d126a5898845c",
+      "totonou-evening-1.5-7.png": "f6bf5499ad744de8e303e8df5694ca3b1255a80b1cfb57e5222e8e4c549f421e",
+      "totonou-evening-1.5-8.png": "2959e33d980b57cb276913db41c5a004c5a7404af845a050b6fdd3d6a76ad05b",
+      "totonou-evening-1.5-9.png": "8d135559640130f47964381b9296effc4a269782a5ccecabfbe5ef366dc5d354",
+      "totonou-evening-1.5-10.png": "2f669e974b9b944fef6f6b2c18c408a5b4a2a63f74ef6a97107b0b1e68b956d4",
+      "totonou-evening-1.5-11.png": "7743a8292e33479dc6d3ac230dff8c234e559e3f3c5296fdfc85bec977bb3159",
+      "totonou-evening-1.5-12.png": "02a15fa8ba4ad0abcb654488629a92bf70347aeb29c5738e0f4b27e62c28cdbd"
+    },
+    "after2": {
+      "sauna-day-1.5-0.png": "5c249aecbd527f1b70fb25fc8ba49b40c2f08f65d2635af790e1f8e50ad42c35",
+      "sauna-day-1.5-1.png": "23a0daf464a609c81440c841e8497f950b2e93c87b45616451541e07e1191fbc",
+      "sauna-day-1.5-2.png": "00f568d436442ac3b30c37d2b340ddef268e13bded5ca5fae1729dea30326b7c",
+      "sauna-day-1.5-3.png": "d72d2601504ecc17cffebd2da21bbb69060ba61ba1e07670696ccadbd1e9d2ff",
+      "sauna-day-1.5-4.png": "4ac0fe8d668381ed21ad3a142720fa1f69a9104169f3b41fdfdf68b079b81188",
+      "sauna-day-1.5-5.png": "140523307e11f87aeabc8cc3702360dfad864b8bbd825b74a60251e91ab9d81d",
+      "sauna-day-1.5-6.png": "a3df54ef25fe42b5f61a394528d7fff4e327eaafbeb77dd8dd03497e559193a2",
+      "sauna-day-1.5-7.png": "69cadfe0c138a266b18c9ff2630ccf6ce3f9eebed597c525ed476769243908f6",
+      "sauna-day-1.5-8.png": "a75082df92d0ebfb584fbccc3332113fdd8d6f4aa1a5c28536395588d8dac25a",
+      "sauna-day-1.5-9.png": "e1273957420d9860843a6522a90baf89f52791e96528d9dc8204e1c95b5605ad",
+      "sauna-day-1.5-10.png": "d40367607a416b65395b516fe3501e37a86a9b250cd48eb34ae0c8e206abb973",
+      "sauna-day-1.5-11.png": "5f2b3e5dcd723a7d5837f700f086238aa8af72960f792cc38f5d7fd7af448c5b",
+      "sauna-day-1.5-12.png": "1a904390a9a3b19c767734a0a1df0b4e713dd6c51f355e705c739d35c1efd19f",
+      "sauna-evening-1.5-0.png": "2719c0073d4ecb59182c9b0c3d2e1e1ea10ce1bc6efba88e18525d19cda6afbe",
+      "sauna-evening-1.5-1.png": "f6ecb3a9d8098f6e91e6834b22d45c0e1cb2fc2d45dd786e1577d5f388bb57e9",
+      "sauna-evening-1.5-2.png": "2dc4130fc882988fa3627e1bd894fb0afe5351cc29d62eda221c536089c86905",
+      "sauna-evening-1.5-3.png": "1dc21d3b4ffdcebb3064f3cf11b370c633ce193237a42f062d4b499a24db2a80",
+      "sauna-evening-1.5-4.png": "1f6c4e0caf9e75013ef4cda89a3e9929e3d1dceacda6c80d10f1a8b12d39a4ef",
+      "sauna-evening-1.5-5.png": "8ffa824bba5615fa679090965f2fb052a123fbb7bbbe96d74132690fe69ddc13",
+      "sauna-evening-1.5-6.png": "82011545a036dcb661fc6326d8ec7fdf80e69581fa5bb0801a3a176f6c4066da",
+      "sauna-evening-1.5-7.png": "ab6e8718d90b942df963fca506b1fe1cfcee9d97a13e243cc6a82d47ebe10e3e",
+      "sauna-evening-1.5-8.png": "f0b426b56886175e98b9659dea5b91d17d7e6c70f21c8009c7960f56f79c766b",
+      "sauna-evening-1.5-9.png": "e8aeb23c549ffdee4d5f593426d769daf9bd9f82aa112e10017bf3e294ebe03e",
+      "sauna-evening-1.5-10.png": "ea8ba0163a59e9fea673df9af9afa23b61a674de8c669ceb0d7208b4dccd3149",
+      "sauna-evening-1.5-11.png": "9326b16afcbc1b5461d9c56023e6feb68af00081c1fc2634c2137f797d6a0ccd",
+      "sauna-evening-1.5-12.png": "e601cdea171cf8f3bfc628eef42539128ddb387e95d74497f671aafd9967524a",
+      "water-day-1.5-0.png": "d38e34b9585b18e278459a6ccdbbee25ee72513d94a0905afabae234de081a83",
+      "water-day-1.5-1.png": "e240324782fcced7ce068f081119a8b6f0cdbb3288e8edc2f53d1d1347297a82",
+      "water-day-1.5-2.png": "11c41fa9106a8fc6e1df0ea3e9ce5da653aea80cdbc9c28a2dd1fe1c657354f9",
+      "water-day-1.5-3.png": "aa212e7c3641a0c19e9d71006add2f3f0a84f892c09d3b1f97fd5dd541f4ce3d",
+      "water-day-1.5-4.png": "b10b1dc4041001ac5bea768ef50cf18863fbdab12481e67ff0847d4ac4ebe52a",
+      "water-day-1.5-5.png": "cce3cf6eaa3328b6ed0bc93067ea7a96d3c2a93b9be9834add92f23dd1a68079",
+      "water-day-1.5-6.png": "214b6e574e371c377272259124cde610edf934f434690ae68c48d03b7cad6c5a",
+      "water-day-1.5-7.png": "d020ed933a8c81005d67ec3c266a9d1f715a357b162e24a44ab7abe2330d00f7",
+      "water-day-1.5-8.png": "47796e76ba7bfb51ecef1f1a8ebc05a6924b2a936bd66cf9e00347ac1c2f0178",
+      "water-day-1.5-9.png": "e43db1a08f2d99eb68bb275b474c611a55721a6ef7e2236645d21ed3e3920ac0",
+      "water-day-1.5-10.png": "d83a66b11765838900907b3f08c2ef1499ac0beb8319c6ef61757bfd7a5cd0b8",
+      "water-day-1.5-11.png": "4f5ef74a01eb514c11e04a2bfb5860421b272ee6dc20395bbe1cd995c4573125",
+      "water-day-1.5-12.png": "81798539581ca751c77f5987c1237e3ad2b73b0556858ce3d7b31ab828e4725e",
+      "water-evening-1.5-0.png": "6e0f91c3034a798fd0ff1a7d58d0651f58d956b991ec2c40ef67c0fa8f1c4c21",
+      "water-evening-1.5-1.png": "04205031341c940aaf15e722cabe182b55cb7e6597b972c5add0f7049390bf26",
+      "water-evening-1.5-2.png": "48d0aee5dd19ef99280098fc0effc379e9f235c5629c7b41e06338be09bc794e",
+      "water-evening-1.5-3.png": "26cc7dec76b60055924653e5e5823ff6fadbc9406743195936ff3b6d138e24a5",
+      "water-evening-1.5-4.png": "81918afc908a7a991611c387966c7305d8bbe692bb36fc0004b376e743a1e419",
+      "water-evening-1.5-5.png": "301d84a33eb921086d7179e8221dbe5ebe9e031d2a606332438e1f30988232ee",
+      "water-evening-1.5-6.png": "50a0b50dd03eb7c2e10f0e993182c75b7e2bb52860fb142501b9e7d73bbac4f2",
+      "water-evening-1.5-7.png": "79ad15948f6942094071c06a7b78bbcff0d93d255687595b7bcf882ca16dc238",
+      "water-evening-1.5-8.png": "4493f52234f433e2cade18fe2be153837056edec09902e456726189d5d5d716b",
+      "water-evening-1.5-9.png": "3a8a16d253b52f78aff5b45ed587846cd24d712619e51c963a7e80ef4e90f646",
+      "water-evening-1.5-10.png": "6bb9e9585f725a11a0043db8f5a2d0196b28d42c8ece6695b8292eb5238e2970",
+      "water-evening-1.5-11.png": "d83f106ba3768d1ea51f5ed57c78e065840d7133233cbd9388767203a9a2ce7d",
+      "water-evening-1.5-12.png": "78869e6903cc37371a9ca785840e55bb7af441afa30c6042db446bb3482560d8",
+      "totonou-day-1.5-0.png": "65fb8262288bbe9f166dde1763129c6a7aeab28b809072f1dfb266c41eb71b5b",
+      "totonou-day-1.5-1.png": "05847736b725031b0090d88a9e39d81868b9e7bb27dbf9c93b18f2fb5b366bee",
+      "totonou-day-1.5-2.png": "ee5bc77a67d1df031c822869c85cb06d1bfa6511984fbf9d178972edc3628123",
+      "totonou-day-1.5-3.png": "a86ac4b79b741fd8fb42fb85b3a45ecf0be1f9ca8a31237fed1edd9c627ea2c4",
+      "totonou-day-1.5-4.png": "87b04b58086d2c9b96d48f57300076dd2a8b154cf4216b4e7e7679a448a3b7ec",
+      "totonou-day-1.5-5.png": "d32bb4f9994e6d5478bb18045a3620c82fe157cba852757e33d27257262d3cf6",
+      "totonou-day-1.5-6.png": "6a5c722b57aaa62f692d309ab36b7e944402726fd3f50d26c1b31081c4eb4a23",
+      "totonou-day-1.5-7.png": "f181cdd12a7bbfefc39de83fa6db5ba15d21aaa2936302ff52eee6edb268b2bf",
+      "totonou-day-1.5-8.png": "283568ec698f771b890c8f7a50abfbff2a325c7e7aedf39744cc248aaa3c6eed",
+      "totonou-day-1.5-9.png": "3b05996f29a66bde0efb99aac94dbc2a62d71909188f3fc2f906f1dcf814ea66",
+      "totonou-day-1.5-10.png": "6865feea351bbcf574e0a50b673bd01a2fd287c73b47ce72663dfdb81e59ae75",
+      "totonou-day-1.5-11.png": "33c0feb4dfbf42b89c6ac74c322904b138d143a67323e2eece11fab4e77cf0d1",
+      "totonou-day-1.5-12.png": "12ebec706b7a72fc04ed4a191fb5d08a10456902b6f73eda1d56b805798be863",
+      "totonou-evening-1.5-0.png": "26ee4ae80be61d74f924da64ac4da34598a2a01df276e932a447acbc33dbce1d",
+      "totonou-evening-1.5-1.png": "9a3c4b480426abaaab0d6c687aca6e7608fef50fe2290258cf363d1e9407736b",
+      "totonou-evening-1.5-2.png": "5539f894bb49ed80c3f78eca4f50e574aa56b6ae59ca342fb1b1f9293bb81e85",
+      "totonou-evening-1.5-3.png": "1de6f7e367fc3434d71196ec7ea185e6a0c6cbbd9ed78f8c945c742126fb533b",
+      "totonou-evening-1.5-4.png": "117bf839fa12502ad6d774f382f175737ad4e7dd3d892131e086ee9e772bfd24",
+      "totonou-evening-1.5-5.png": "e79f2162900e00c5772a1317d315ad2ac082c5d806de3a71820f5f0f283fd4b7",
+      "totonou-evening-1.5-6.png": "f6b978d40bab5ee1f3cfb40772f7db78921cccef96bd822e2e1d126a5898845c",
+      "totonou-evening-1.5-7.png": "f6bf5499ad744de8e303e8df5694ca3b1255a80b1cfb57e5222e8e4c549f421e",
+      "totonou-evening-1.5-8.png": "2959e33d980b57cb276913db41c5a004c5a7404af845a050b6fdd3d6a76ad05b",
+      "totonou-evening-1.5-9.png": "8d135559640130f47964381b9296effc4a269782a5ccecabfbe5ef366dc5d354",
+      "totonou-evening-1.5-10.png": "2f669e974b9b944fef6f6b2c18c408a5b4a2a63f74ef6a97107b0b1e68b956d4",
+      "totonou-evening-1.5-11.png": "7743a8292e33479dc6d3ac230dff8c234e559e3f3c5296fdfc85bec977bb3159",
+      "totonou-evening-1.5-12.png": "02a15fa8ba4ad0abcb654488629a92bf70347aeb29c5738e0f4b27e62c28cdbd"
+    },
+    "before2": {
+      "sauna-day-1.5-0.png": "9c40c99fa9cf951e01f2e49feae8ca74024f6dbf902d077c4134a1b6ead416c0",
+      "sauna-day-1.5-1.png": "51597858f268ddaa12d402fdf1103c7b645001b2c80790c9fb391e5603132979",
+      "sauna-day-1.5-2.png": "b9f6b2bb7a3e34c746d8b280cfd869d47868b4046f43ce03ef5325c37f9fc800",
+      "sauna-day-1.5-3.png": "016f8e0f1aa82e3cf31b5a57acae9a6cf33d3111dfc48b79b26d765cb5bbf70b",
+      "sauna-day-1.5-4.png": "07342833490a0e247eb9be778494737e640586befced40faee6833075b8998cf",
+      "sauna-day-1.5-5.png": "29063ad82f0a71bb06019b1a57f1719203385c3cef7eda53598b4b923c2bd343",
+      "sauna-day-1.5-6.png": "57dac9f8b4c73a329b93f3efcf9a74b644968640352770505669a927e7867cd9",
+      "sauna-day-1.5-7.png": "b07ca17f520564c0f91f17eee33f3407179309af859a5a41e63a0f0c63475119",
+      "sauna-day-1.5-8.png": "28aae0e3079f2ae100b28e6cad2a1c1bd44fa70f029cc23118b2159391a1cc04",
+      "sauna-day-1.5-9.png": "5660aa8e97212ff215d7ee8907ed7237077936e840dc29a10ed86fd538e2c8d2",
+      "sauna-day-1.5-10.png": "8b08b70cce2658e5f3b3f488820c34b7738cab9725c7d6e3aece7aae22829323",
+      "sauna-day-1.5-11.png": "ff12e3fa704faa949c421b9832719402083d065c45db0ec876309ec0b51cc36b",
+      "sauna-day-1.5-12.png": "9fe4472323f17d84a4e976bc8a3206c6ca70a22bbb366f45ea331afb5b4140c5",
+      "sauna-evening-1.5-0.png": "71b02339c6d77ed5728cfe777ca49b2633455cf9d85d8b135a9b7534fc512fe6",
+      "sauna-evening-1.5-1.png": "a50a0990fa8a5e64b6f38d354fb47c518ed423744d7410dfda21b6ce919db4f0",
+      "sauna-evening-1.5-2.png": "2899ab7bac8be60fb45261eeda76ec31e79247f9aeb24bcaa120d80241e24a69",
+      "sauna-evening-1.5-3.png": "92b799acdbf37a84b60083f033a04f2f302c2e7a4b0057d145b232331409184d",
+      "sauna-evening-1.5-4.png": "ce8896383b63d0d86bffc62abef5e00f85e5f74f9c56412e1b5a5e7b8cafe381",
+      "sauna-evening-1.5-5.png": "30c2bcf9996d960ed9f04ed33097fd3652dbba46371b1bc62e01ee50e6b119f2",
+      "sauna-evening-1.5-6.png": "24c4301710a1a8553bece12a1fe3d5efc85d502bc0670d1cbc7cfc96e480c48e",
+      "sauna-evening-1.5-7.png": "de367f7a2c5caf96c6ad7d9cfe97e7d4e86ec11c27ec2b791803a553bc769cba",
+      "sauna-evening-1.5-8.png": "22e2dd87676f9fe9acb101a542bdc08fcba82b3c152efccabcd4141c96dd8b94",
+      "sauna-evening-1.5-9.png": "bb12c3527ac04ab951dc8fb0eab337fcaa12cb5230f6010a48cd107e7352659f",
+      "sauna-evening-1.5-10.png": "a347faf19a48b06e45e6b5d0cf5bcc5ad0719e0b0b297154bc9a13c7451ed42a",
+      "sauna-evening-1.5-11.png": "023213512095e8bd18eb80c0827d29c9108aca38d5e4684b8aeaaa958231cda6",
+      "sauna-evening-1.5-12.png": "93689e4f25322769c37842219598d2fdbf9a0c9892aae016cb50ace520d6eb6d",
+      "water-day-1.5-0.png": "6d8ed560137a12fc38ffc295e858520899733df5814387beee9ed8d6b14589c7",
+      "water-day-1.5-1.png": "fc3134ebae83abffe39c410be5450c907aa600a9d9755776fa737526cc40a126",
+      "water-day-1.5-2.png": "55af0fdd7c705b2949731e0368bb4fb3b7a7e1f1d7ea1aa0230b58ac562ee3fd",
+      "water-day-1.5-3.png": "be38bfd8ccd8ff4ffc2c70a9e5559981ce3c1a110939bb9c0c104559289f3a42",
+      "water-day-1.5-4.png": "4cf11b5288245c89f70d41669a089221a983d6bcf4fa3977962c4b55601fd7fa",
+      "water-day-1.5-5.png": "562eac4497e5ba6f94d0d97e613b0697eb75e687439e033f107b50f2a038decc",
+      "water-day-1.5-6.png": "a4d66aecea952149a115b1ccbe4335da5e4bd374686c00be8bad2a36023b7096",
+      "water-day-1.5-7.png": "766ef9ce794a69e9ca4194a811c336b6951b0d9d248c2933a6cdbd85b450f8c5",
+      "water-day-1.5-8.png": "d81bb7ef9462c7293c37474b1b5ec3ee084bc2e3524ad0d68a9289a3dc18e2d4",
+      "water-day-1.5-9.png": "bc0b8e4ad1d3ea12214af3d484319f1693c7f6ade324d34612b6819b995d76cd",
+      "water-day-1.5-10.png": "64862bea2649f683e1ce22964f468f9bb9b17ab56c3d0426de8b7b7b5fb40fb7",
+      "water-day-1.5-11.png": "6a1aeb705399ba127101ee649e67b2f6b27328711652c6790eb5d967ac6b4fd8",
+      "water-day-1.5-12.png": "dc39930b932f4a38a23c7c914c3e7de8479cc48ae01bd4f8e8438f785646cf73",
+      "water-evening-1.5-0.png": "9f192295fcc1304c207f4a4555d44345be942f282a2fdedea91b92a36927098a",
+      "water-evening-1.5-1.png": "a13531f8358fbfe254f2f21098dd8dcc5e97d72c79ae97c7c0e278581c6d6ef4",
+      "water-evening-1.5-2.png": "505aa38b1c45a5e4aaf8d9028370468a6eb078359cd5c35c941222ab3fbeec0f",
+      "water-evening-1.5-3.png": "02ecffa104efe40bd560377762a68f4233c3f68b877ee44634a5301c1976e375",
+      "water-evening-1.5-4.png": "3d2e92a3ec997ec345727c78284a83d5ec359956ad361798b952455f27188fea",
+      "water-evening-1.5-5.png": "3cb8a1961f4bdec718b075edb01630eff00c0a253ba934a9a05069ea020ff054",
+      "water-evening-1.5-6.png": "1da0597e1cf371038caf48a4bb3535726d5c71313587dfee35ce6a59cf85fa84",
+      "water-evening-1.5-7.png": "d02a86a43b1ebdf7db739b40e08d3d0062e582554b2b7bf6b2015fef08b5a6c8",
+      "water-evening-1.5-8.png": "21e2c7de628f38e67513ea880ad67bb8de2e1e59c51981dca237e5bed93d5ade",
+      "water-evening-1.5-9.png": "b4bbd63957e1ff4c9281385b8a42574a371434a1277042fc2ca2d9ea0516b445",
+      "water-evening-1.5-10.png": "d0681b54800703d71ae37f3d61a8a89390910436fb006e00137cf3802cf7572b",
+      "water-evening-1.5-11.png": "61a4a391eefd0db909efc8b87bfcd767251f48e74a1454790dde379b2dbb2460",
+      "water-evening-1.5-12.png": "87a81991578e3440238a10a91e0aa9336ef5c399a7dc56fc743f1d17d92c1b55",
+      "totonou-day-1.5-0.png": "0c5b61c490b1182dc9ee2e2eb3c240e4bcaf490677f292ae7ae60854bc63f73f",
+      "totonou-day-1.5-1.png": "f2d1749373cacb158f14618eda1fa8157d08c78a145d0f72041a8643a399f556",
+      "totonou-day-1.5-2.png": "63a1dbaec57eb2aaeb3c13af99f9082e5b08b2003f10c7ca95e283d1e0bbc763",
+      "totonou-day-1.5-3.png": "9f0fe9607c0ad549baadc82f2440f0cc552831a96ad4129d662e08968b7aaee8",
+      "totonou-day-1.5-4.png": "3117fcd92da029567a5c975c7eeed513a70d48df1df800467cbe4dd8117707ee",
+      "totonou-day-1.5-5.png": "14ff7d270a497fa339cb1f7f0a4261e3eaca71c69670fb3dde3799543149a5c7",
+      "totonou-day-1.5-6.png": "99955f5b905c914825f011c4bd16880532f8d6955d78e48043bdd0c6c06a117b",
+      "totonou-day-1.5-7.png": "2b0a0a6ac015c12b6e316b8744ef92072fc42ee02bbe52d94384e0a23a6c380f",
+      "totonou-day-1.5-8.png": "91e51713e8b3fd689d9f4ab5ce9278e49d5504e1beca57be2b3b8194b7b36126",
+      "totonou-day-1.5-9.png": "0f9aba2523ea0c3049a4259516611db0149fd8362e59a7bf323d7a8cb31c79d6",
+      "totonou-day-1.5-10.png": "eef0fa44dac64328a2395d7cf98326a81baa035565a1c352c4a5dafc8d97af4d",
+      "totonou-day-1.5-11.png": "1dc99092d22d7ab79c9fb9f3c8452a8f1c3be4870560c08cac31e2b05f7d46e7",
+      "totonou-day-1.5-12.png": "8220d1118841eeadc1934fc5316790beddfdfac762e110486f6ae3727436deda",
+      "totonou-evening-1.5-0.png": "70617d63856e5f26e3b10a25a1fadc24c953c87c45dd717ec88eb540add1c0bb",
+      "totonou-evening-1.5-1.png": "20232031e67da48b2feebe83ca436a7d11665e21014a3d6e03bc586acbadd2b7",
+      "totonou-evening-1.5-2.png": "b4b0dc5ed059eb000721054e645b5fa266b38cb7a65d5c3ec0dbf7cf7dfe3d76",
+      "totonou-evening-1.5-3.png": "60e2c11f8b9e1b884f4dc29d766b294c06f86b35d4170dfd6d29f88ee282835f",
+      "totonou-evening-1.5-4.png": "1946a5442ebe7dce98bb6da6c3d52905f90019f863357196659819ba066f77ac",
+      "totonou-evening-1.5-5.png": "0aec0a784ea4c9be54eb9ce5284586525460f91b3754195d3ae8dae4fbbe9037",
+      "totonou-evening-1.5-6.png": "d432d3e0c7a1edc63d644e82f91931e1da11ab73f8961bed8444862f9360ed2c",
+      "totonou-evening-1.5-7.png": "f42cbd217a47e5763f1178194b7c94ab090b0d9bb1f9ffaac5ae6c33f24e3bc6",
+      "totonou-evening-1.5-8.png": "467df9e1e4cedd1921141a5a8a645a760e220353a0811e808fc269ae880fdf2f",
+      "totonou-evening-1.5-9.png": "945a608f0822955a1f408a7d186f14d91ec174de43e2f0598e9f8a4c7ec2ce66",
+      "totonou-evening-1.5-10.png": "c9f6e69534c4078f543866d7eb0c4237c0ea3ed6d72174850561d7bb4534b223",
+      "totonou-evening-1.5-11.png": "83a3a3dcacd87012f5d4b298acd2e1f5615c4fb6f9a3427ef74ff0e619e3eb9b",
+      "totonou-evening-1.5-12.png": "8c603187b6f30347732668ae44f5cd3b177bf8fe8d1d56cfa4bb35ff49aa2eca"
+    }
+  },
+  "residualRatios": {
+    "pixel": {
+      "min": 0.9663187855787476,
+      "median": 0.9776476066194169,
+      "max": 1.0141388174807198
+    },
+    "tile": {
+      "min": 0.9940711462450592,
+      "median": 1.0186094184909351,
+      "max": 1.038981288981289
+    },
+    "tileP99": {
+      "min": 1.0060356652949247,
+      "median": 1.0220080310779172,
+      "max": 1.044716692189893
+    }
+  }
+}

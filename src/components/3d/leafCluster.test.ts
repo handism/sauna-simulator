@@ -7,6 +7,7 @@ import {
   LEAF_COVERAGE_GLSL,
   LEAF_DOME,
   LEAF_DOME_GLSL,
+  LEAF_EDGE_ON,
   LEAF_SHADED_ALPHA_MAP,
   LEAF_FAR_BIAS,
   LEAF_FAR_FILL,
@@ -195,6 +196,16 @@ describe('woodland leaf cluster cards', () => {
     expect(LEAF_COVERAGE_GLSL).toContain('smoothstep( cutoff - ramp, cutoff + ramp, alpha )');
     expect(LEAF_FAR_FILL).toBe(0.32);
     expect(LEAF_FAR_RAMP).toBe(0.2);
+    // A card seen edge-on (its footprint's minor over major axis from 0.5 down to 0.15) keeps only the
+    // dense middle of its leaves: the cutoff rises past the top of the ramp.
+    expect(LEAF_EDGE_ON).toEqual({ from: 0.5, to: 0.15 });
+    expect(LEAF_COVERAGE_GLSL).toContain('abs( dx.x * dy.y - dx.y * dy.x ) / major');
+    expect(LEAF_COVERAGE_GLSL).toContain(
+      'cutoff = mix( cutoff, 1.0 + ramp, 1.0 - smoothstep( 0.15, 0.50, suiLeafFacing( uv ) ) );',
+    );
+    expect(LEAF_COVERAGE_GLSL.indexOf('cutoff = mix(')).toBeLessThan(
+      LEAF_COVERAGE_GLSL.indexOf('smoothstep( cutoff - ramp, cutoff + ramp, alpha )'),
+    );
     // The card's shell level from its UVs' integer part; the rim lift before the air and tone mapping.
     expect(LEAF_COVERAGE_GLSL).toContain('min( floor( uv.x * 0.5 ), 7.0 ) / 7.0');
     const rim = shader.fragmentShader.indexOf('suiLeafRim( vAlphaMapUv ) * ( 1.0 - suiIrradianceEvening )');
