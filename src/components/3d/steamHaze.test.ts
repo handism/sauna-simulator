@@ -9,6 +9,7 @@ import {
   createSteamHaze,
   HAZE_DECAY_SECONDS,
   HAZE_PER_LOYLY,
+  HAZE_REST,
   hazeAmount,
   hazeColor,
   hazeLight,
@@ -45,7 +46,7 @@ describe('room steam haze', () => {
     expect(across).toBeLessThan(0.15);
   });
 
-  it('spreads in after a löyly, thins out, and clears outside the room', () => {
+  it('rests faint in the room, spreads in after a löyly, thins out, and clears outside the room', () => {
     const uniforms = createHazeUniforms();
     const haze = createSteamHaze(uniforms);
     let now = 0;
@@ -53,10 +54,12 @@ describe('room steam haze', () => {
       for (let t = 0; t < seconds; t += 0.05) haze.update((now += 50), active);
       return uniforms.suiSteamHaze.value;
     };
-    expect(run(1)).toBe(0);
+    // Outside the room's stage the air is clear; in it, the resting vapor.
+    expect(run(0.5, false)).toBe(0);
+    expect(run(1)).toBeCloseTo(HAZE_REST);
     haze.start();
-    const early = run(0.5);
-    const spread = run(4);
+    const early = run(0.5) - HAZE_REST;
+    const spread = run(4) - HAZE_REST;
     expect(early).toBeGreaterThan(0);
     expect(spread).toBeGreaterThan(early);
     // All of it, less what thinned meanwhile.
@@ -68,7 +71,9 @@ describe('room steam haze', () => {
     haze.start();
     expect(run(5)).toBeLessThanOrEqual(1);
     const full = uniforms.suiSteamHaze.value;
-    expect(run(HAZE_DECAY_SECONDS)).toBeCloseTo(full / Math.E, 1);
+    expect(run(HAZE_DECAY_SECONDS)).toBeCloseTo(HAZE_REST + (full - HAZE_REST) / Math.E, 1);
+    // Back to the resting vapor, and gone at once outside the room.
+    expect(run(HAZE_DECAY_SECONDS * 8)).toBeCloseTo(HAZE_REST);
     expect(run(0.1, false)).toBe(0);
   });
 
