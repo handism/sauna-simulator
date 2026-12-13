@@ -22,6 +22,12 @@ export const HAZE_DECAY_SECONDS = 28;
 /** Density each löyly adds (1 at most). */
 export const HAZE_PER_LOYLY = 0.5;
 /**
+ * Not in the source: the density that stays in the room between löyly (a hot room's air is never
+ * quite clear; without it the room read as a cool glass deck). Added under the löyly's vapor while
+ * the room's stage is shown, and gone at once outside it, like the vapor.
+ */
+export const HAZE_REST = 0.28;
+/**
  * Extinction (per m) at density 1, on the floor and under the ceiling (linear in between). 1.6 times
  * the values before the forward scattering (HAZE_FORWARD), which gives half of it back to the view
  * blurred: the even veil stays about three quarters of what it was.
@@ -252,8 +258,9 @@ export function createSteamHaze(uniforms: ReturnType<typeof createHazeUniforms>)
         density = Math.min(1, density * Math.exp(-dt / HAZE_DECAY_SECONDS) + spread);
         if (density < 0.003 && pending < 0.003) pending = density = 0;
       }
-      uniforms.suiSteamHaze.value = density;
-      return density;
+      const shown = active ? Math.min(1, density + HAZE_REST) : 0;
+      uniforms.suiSteamHaze.value = shown;
+      return shown;
     },
   };
 }
