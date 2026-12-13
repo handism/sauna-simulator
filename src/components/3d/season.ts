@@ -47,9 +47,23 @@ export const FERN_AUTUMN = [
   new THREE.Color(2.2, 0.95, 0.4),
   new THREE.Color(1.3, 1.2, 0.55),
 ];
+/**
+ * Not in the source: the ferns' winter hue, by fern 0–2 (same tint as FERN_AUTUMN). Kept summer green
+ * under their dusting they stood as bright fronds on the snow. Two have died back to a dull brown
+ * (luminance about 0.55–0.7; paler and less saturated they read as grey ghosts under the dusting), one stays a dark winter green, as evergreen ferns do.
+ */
+export const FERN_WINTER = [
+  new THREE.Color(1.1, 0.62, 0.3),
+  new THREE.Color(0.85, 0.5, 0.28),
+  new THREE.Color(0.35, 0.62, 0.45),
+];
 const FERN = /^V3 \| fern ([0-2])$/;
 const fernColor = (name: string, season: Season) =>
-  season === 'autumn' ? FERN_AUTUMN[Number(FERN.exec(name)![1])] : new THREE.Color(1, 1, 1);
+  season === 'autumn'
+    ? FERN_AUTUMN[Number(FERN.exec(name)![1])]
+    : season === 'winter'
+      ? FERN_WINTER[Number(FERN.exec(name)![1])]
+      : new THREE.Color(1, 1, 1);
 
 /** Reuses model surfaces; the settled snow is a shared uniform, independent of weather. */
 export function createSeasonColors() {

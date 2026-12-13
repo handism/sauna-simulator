@@ -29,6 +29,12 @@ export const DECK_SNOW = {
   depth: 0.02,
   clumps: 0.45,
 };
+/**
+ * Not in the source: the boards in front of the deck's snow are damp with its melt, darker and a little
+ * glossier, fading out over `reach` meters (ragged with the edge). Bone-dry boards up to a white edge
+ * read as snow painted on the deck.
+ */
+export const DECK_DAMP = { reach: 0.4, shade: 0.68, roughness: 0.18 };
 
 const PARS = /* glsl */ `
 uniform float suiWinterSnow;
@@ -100,6 +106,7 @@ const SNOW = /* glsl */ `
   // ragged across each board and thin over its last centimeters: one smooth wave across all the
   // boards read as a white shape painted on the deck (docs/3d-qa/deck-snow-edge/).
   float suiOpenDeck = 0.0;
+  float suiDeckDamp = 0.0;
   if (suiSnowP.y < 0.5) {
     float suiBoard = floor((suiSnowP.x - ${DECK_BOARDS.x0.toFixed(3)}) / ${DECK_BOARDS.pitch.toFixed(2)});
     // Neighbouring boards differ by part of the range: independent reaches stepped like piano keys.
@@ -116,6 +123,11 @@ const SNOW = /* glsl */ `
     float suiClump = smoothstep(0.66, 0.74, suiSnowFiltered(suiSnowP.xz * vec2(7.0, 4.0) + 9.4) + 0.12 * suiInside / ${DECK_SNOW.clumps.toFixed(2)})
       * (1.0 - smoothstep(0.0, ${DECK_SNOW.clumps.toFixed(2)}, -suiInside));
     suiOpenDeck = max(smoothstep(0.0, ${DECK_SNOW.thin.toFixed(2)}, suiInside), suiClump * step(suiInside, 0.0));
+    // Only under the roofs' line, in winter, where the boards are bare (uniform and position branches).
+    if (suiSheltered && suiWinterSnow > 0.0 && suiInside < 0.0) {
+      float suiDampReach = ${DECK_DAMP.reach.toFixed(2)} * (0.7 + 0.6 * suiSnowNoise(suiSnowP.xz * vec2(3.0, 1.5) + 4.2));
+      suiDeckDamp = 1.0 - smoothstep(0.0, suiDampReach, -suiInside);
+    }
   }
   suiSnowCover *= (suiSheltered ? suiOpenDeck : 1.0) * suiWinterSnow;
   #ifdef SUI_SNOW_DUSTING
@@ -135,6 +147,10 @@ const SNOW = /* glsl */ `
   float suiSnowField = suiSnowNoise(suiSnowP.xz * ${SNOW_FIELD.frequency[0].toFixed(3)}) * 0.6 + suiSnowNoise(suiSnowP.xz * ${SNOW_FIELD.frequency[1].toFixed(3)} + 3.1) * 0.4;
   suiSnowColor *= mix(vec3(${SNOW_FIELD.scoured.map((v) => v.toFixed(3)).join(', ')}), vec3(${SNOW_FIELD.banked.toFixed(3)}), smoothstep(0.25, 0.75, suiSnowField));
   suiSnowColor *= mix(vec3(${SNOW_FIELD.slope.map((v) => v.toFixed(3)).join(', ')}), vec3(1.0), smoothstep(0.78, 0.99, suiSnowUp));
+  // DECK_DAMP: only on the sheltered deck's bare boards, in winter.
+  float suiDamp = suiDeckDamp * suiWinterSnow * (1.0 - suiSnowCover) * step(0.5, suiSnowUp);
+  diffuseColor.rgb *= mix(1.0, ${DECK_DAMP.shade.toFixed(2)}, suiDamp);
+  roughnessFactor = max(0.0, roughnessFactor - ${DECK_DAMP.roughness.toFixed(2)} * suiDamp);
   diffuseColor.rgb = mix(diffuseColor.rgb, suiSnowColor, suiSnowCover);
   roughnessFactor = mix(roughnessFactor, 0.92, suiSnowCover);
   float suiSnowHeight = suiSnowDrift * 0.16 + suiSnowSwell * 0.012 + suiSnowRipple * 0.0018;
@@ -181,9 +197,12 @@ export function dustedByWinterSnow(name: string) {
   return /fern \d/i.test(name);
 }
 
-/** Clumped cover on the upper side of the evergreen crowns (the woodland cards and the body's evergreen trees). */
+/**
+ * Clumped cover on the upper side of the evergreen crowns (the woodland cards and the body's evergreen
+ * trees) and of the garden's shrubs (with only the flat cover, their tilted leaves held little snow).
+ */
 export function crownedByWinterSnow(name: string) {
-  return /card evergreen$|^evergreen foliage$/i.test(name);
+  return /card evergreen$|^(garden )?evergreen foliage$/i.test(name);
 }
 
 export function applyWinterSnow(material: THREE.MeshStandardMaterial, amount: { value: number }) {

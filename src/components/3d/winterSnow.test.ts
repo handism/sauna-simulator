@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DECK_BOARDS, DECK_SNOW, applyWinterSnow, patchWinterSnowShader, receivesWinterSnow } from './winterSnow';
+import {
+  DECK_BOARDS,
+  DECK_DAMP,
+  DECK_SNOW,
+  applyWinterSnow,
+  crownedByWinterSnow,
+  patchWinterSnowShader,
+  receivesWinterSnow,
+} from './winterSnow';
 
 describe('settled winter snow', () => {
   it('patches the actual standard shader after procedural color and before lighting', () => {
@@ -80,5 +88,22 @@ describe('settled winter snow', () => {
     expect(crown.defines).toHaveProperty('SUI_SNOW_CROWN');
     expect(crown.defines).not.toHaveProperty('SUI_SNOW_DUSTING');
     expect(fern.customProgramCacheKey()).not.toBe(crown.customProgramCacheKey());
+  });
+
+  it('clumps snow on the garden shrubs as on the evergreen crowns', () => {
+    expect(crownedByWinterSnow('Garden evergreen foliage')).toBe(true);
+    expect(crownedByWinterSnow('Evergreen foliage')).toBe(true);
+    expect(crownedByWinterSnow('Garden meadow foliage')).toBe(false);
+  });
+
+  it('darkens the bare boards in front of the deck snow, under the snow mix', () => {
+    const shader = {
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    patchWinterSnowShader(shader);
+    const damp = shader.fragmentShader.indexOf(`mix(1.0, ${DECK_DAMP.shade.toFixed(2)}, suiDamp)`);
+    expect(damp).toBeGreaterThan(0);
+    expect(damp).toBeLessThan(shader.fragmentShader.indexOf('diffuseColor.rgb = mix(diffuseColor.rgb, suiSnowColor'));
   });
 });

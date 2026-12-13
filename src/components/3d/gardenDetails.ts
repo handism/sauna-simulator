@@ -13,6 +13,13 @@ import { AIR_GLSL } from './aerialPerspective';
 import { LEAF_TRANSMIT_DEFINE } from './foliage';
 
 /** A deterministic generator in [0, 1), so every load builds the same garden. */
+const SHRUB_SUMMER = 0x58713c;
+/**
+ * Not in the source: the shrubs' winter green, darker and duller (about 0.6 of the summer luminance).
+ * In summer green they stood bright on the snow beside the deck, like the ferns.
+ */
+export const SHRUB_WINTER = 0x3c4a35;
+
 export function seeded(seed: number) {
   let state = seed >>> 0;
   return () => {
@@ -141,7 +148,7 @@ export function addGardenDetails(root: THREE.Object3D) {
     return value;
   };
   const stone = material('Garden mineral charcoal stone', 0x777c70);
-  const shrub = material('Garden evergreen foliage', 0x58713c);
+  const shrub = material('Garden evergreen foliage', SHRUB_SUMMER);
   // Per-plant and per-stone tints, so repeated shapes do not read as copies.
   stone.vertexColors = shrub.vertexColors = true;
   const grass = material('Garden meadow foliage', 0x819455);
@@ -747,6 +754,7 @@ export function addGardenDetails(root: THREE.Object3D) {
       pool.visible = evening > 0;
       grass.color.setHex(season === 'autumn' ? 0xad955d : season === 'winter' ? 0x827c63 : 0x819455);
       meadowMaterial.color.copy(grass.color);
+      shrub.color.setHex(season === 'winter' ? SHRUB_WINTER : SHRUB_SUMMER);
       flower.color.setHex(season === 'spring' ? 0xe8c6cd : season === 'autumn' ? 0xcba657 : 0xc8c1df);
       for (const mesh of flowers) mesh.visible = season !== 'winter';
       tuftMesh.visible = season !== 'winter';
