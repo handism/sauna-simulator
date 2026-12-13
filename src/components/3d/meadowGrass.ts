@@ -181,9 +181,10 @@ function bladeWriter() {
       // The blade's own facing (toward its lean), mostly overruled by up.
       face.copy(along).multiplyScalar(-0.3).add(up).normalize();
       const shade = (s: number) => {
-        // Darker at the root, where the neighboring blades shade it; dry blades are straw.
+        // Darker at the root, where the neighboring blades shade it; dry blades are straw, green
+        // ones a little bluer than the material so the tufts do not read olive against the meadow.
         const light = tint * (0.48 + 0.38 * s);
-        return dry ? [light * 1.12, light * 1.05, light * 0.78] : [light, light, light * 0.9];
+        return dry ? [light * 1.12, light * 1.05, light * 0.78] : [light * 0.92, light, light * 0.82];
       };
       for (const v of [0, 1, 3, 0, 3, 2, 2, 3, 4]) {
         positions.push(...corners[v]);
@@ -249,8 +250,8 @@ export function meadowBlades(grid: MeadowGrid, random: () => number) {
 export const TUFT_EXTENT = 40;
 export const TUFT_CELL = 0.5;
 /** Wild tufts per square meter inside a patch, and where (m) they fade in past the short blades and out. */
-const TUFT_DENSITY = 2.6;
-const TUFT_IN: [number, number] = [11, 15];
+const TUFT_DENSITY = 3.2;
+const TUFT_IN: [number, number] = [8, 13];
 const TUFT_OUT: [number, number] = [33, 40];
 /** Screen-space floor on blade width: radians per blade, so far blades stay about a pixel or more wide. */
 const TUFT_ANGULAR_WIDTH = 0.0016;
@@ -262,12 +263,13 @@ const smooth = (edge0: number, edge1: number, x: number) => {
 
 /**
  * Share of the wild tufts' density at (x, z): patches several meters across where taller grass
- * stands together, with a sparse scatter between them.
+ * stands together, with about a third of that between them. A sparser scatter (4%) left the slopes
+ * between the patches a smooth mown lawn.
  */
 export function tuftPatch(x: number, z: number) {
   const wave =
     0.5 + 0.5 * Math.sin(x * 0.33 + 1.9 * Math.sin(z * 0.21)) * Math.sin(z * 0.29 + 1.3 * Math.sin(x * 0.17));
-  return 0.04 + 0.96 * smooth(0.5, 0.78, wave);
+  return 0.3 + 0.7 * smooth(0.5, 0.78, wave);
 }
 
 /** Wild tufts per square meter at (x, z), `d` (m) from the origin. */
@@ -278,8 +280,10 @@ export function tuftDensity(x: number, z: number, d = Math.hypot(x, z)) {
 /**
  * Taller, looser tufts of wild grass beyond the short blades. The source meadow was one smooth
  * green from the blades' end to the woodland, a mown lawn at mid distance; patches of taller
- * grass (some of it straw) break it up with standing height. Blades widen with distance so they
- * stay about a pixel wide instead of shimmering as subpixel slivers.
+ * grass break it up with standing height. Low (about 10-30 cm), wide (20 cm) and mostly green
+ * clumps, fading in where the short blades thin out: taller, narrower ones with a fifth of them
+ * straw stood apart as pale sticks on the smooth slope. Blades widen with distance so they stay
+ * about a pixel wide instead of shimmering as subpixel slivers.
  */
 export function meadowTufts(grid: MeadowGrid, random: () => number) {
   const writer = bladeWriter();
@@ -299,20 +303,20 @@ export function meadowTufts(grid: MeadowGrid, random: () => number) {
         const tx = cx + (random() - 0.5) * grid.cellSize;
         const tz = cz + (random() - 0.5) * grid.cellSize;
         const y = grid.height[k];
-        const tuftHeight = 0.2 + random() * 0.28;
-        const tuftTint = 0.68 + random() * 0.26;
-        const dryTuft = random() < 0.2;
+        const tuftHeight = 0.14 + random() * 0.22;
+        const tuftTint = 0.56 + random() * 0.24;
+        const dryTuft = random() < 0.07;
         const minWidth = distance * TUFT_ANGULAR_WIDTH;
-        const count = 5 + Math.floor(random() * 4);
+        const count = 6 + Math.floor(random() * 4);
         for (let n = 0; n < count; n++) {
           const a = random() * Math.PI * 2;
-          const r = Math.sqrt(random()) * 0.1;
+          const r = Math.sqrt(random()) * 0.2;
           const height = tuftHeight * (0.55 + random() * 0.6);
           const lean = random() * Math.PI * 2;
           const bend = height * (0.25 + random() * 0.5);
           const width = Math.max(0.006 + random() * 0.006, minWidth * (0.8 + random() * 0.45));
           const tint = tuftTint * (0.88 + random() * 0.22);
-          const dry = dryTuft || random() < 0.12;
+          const dry = dryTuft || random() < 0.04;
           writer.add({ x: tx + Math.cos(a) * r, z: tz + Math.sin(a) * r, y, height, lean, bend, width, tint, dry });
         }
       }

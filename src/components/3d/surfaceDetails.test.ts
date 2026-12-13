@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
   applySurfaceDetails,
+  GROUND_STIPPLE,
   MOSS_FREE,
   patchSurfaceDetailShader,
   ROOM_FLOOR,
@@ -61,6 +62,22 @@ describe('deck, stone and procedural flat-color surface details', () => {
       material.dispose();
     },
   );
+
+  it('stipples the meadow with filtered grass clumps, strongest at a grazing view', () => {
+    expect(GROUND_STIPPLE).toEqual({ frequency: 7, tone: 0.6 });
+    const shader = {
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    patchSurfaceDetailShader(shader, 'ground');
+    // Filtered noise fades to its mean below a pixel instead of shimmering.
+    expect(shader.fragmentShader).toContain('suiSurfaceFilteredNoise(vec3(suiSurfaceP.xz * 7.0, 2.7))');
+    expect(shader.fragmentShader).toContain('suiSurfaceFilteredNoise(vec3(suiSurfaceP.xz * 16.1, 6.1))');
+    expect(shader.fragmentShader).toContain('+ (suiStipple - 0.5) * 0.60 * (0.6 + 0.4 * suiGrazing)');
+    const deck = { ...shader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    patchSurfaceDetailShader(deck, 'deck');
+    expect(deck.fragmentShader).not.toContain('suiStipple');
+  });
 
   it('lays the room floor boards and contact shadows only under SUI_ROOM_FLOOR', () => {
     const shader = {

@@ -1,0 +1,156 @@
+{
+ "metric": "after ÷ before (generated tufts and stipple; product builds), first and second pair",
+ "captures": "resolution-shimmer.visual.ts SHIMMER_FIXED=1 SHIMMER_CONTROLLED=1 SHIMMER_RATIOS=1.5, default views",
+ "views": [
+  {
+   "view": "sauna-day",
+   "pixel": [
+    1.006,
+    1.006
+   ],
+   "tile": [
+    1.004,
+    1.004
+   ],
+   "tileP99": [
+    1.001,
+    1.001
+   ],
+   "replay": {
+    "before": [
+     1,
+     1
+    ],
+    "after": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "view": "sauna-evening",
+   "pixel": [
+    1.003,
+    1.003
+   ],
+   "tile": [
+    1,
+    1
+   ],
+   "tileP99": [
+    1,
+    1
+   ],
+   "replay": {
+    "before": [
+     1,
+     1
+    ],
+    "after": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "view": "totonou-day",
+   "pixel": [
+    1.007,
+    1.007
+   ],
+   "tile": [
+    0.998,
+    0.998
+   ],
+   "tileP99": [
+    0.998,
+    0.998
+   ],
+   "replay": {
+    "before": [
+     1,
+     1
+    ],
+    "after": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "view": "totonou-evening",
+   "pixel": [
+    1.004,
+    1.004
+   ],
+   "tile": [
+    0.999,
+    0.999
+   ],
+   "tileP99": [
+    1,
+    1
+   ],
+   "replay": {
+    "before": [
+     1,
+     1
+    ],
+    "after": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "view": "water-day",
+   "pixel": [
+    1.007,
+    1.007
+   ],
+   "tile": [
+    1.001,
+    1.001
+   ],
+   "tileP99": [
+    1.002,
+    1.002
+   ],
+   "replay": {
+    "before": [
+     1,
+     1
+    ],
+    "after": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "view": "water-evening",
+   "pixel": [
+    1.002,
+    1.002
+   ],
+   "tile": [
+    1,
+    1
+   ],
+   "tileP99": [
+    1,
+    1
+   ],
+   "replay": {
+    "before": [
+     1,
+     1
+    ],
+    "after": [
+     1,
+     1
+    ]
+   }
+  }
+ ]
+}

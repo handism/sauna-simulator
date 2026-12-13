@@ -56,6 +56,9 @@ describe('garden accents', () => {
     const grass = root.getObjectByName('Garden grasses 0') as THREE.Mesh;
     expect(grass.position.y).toBeCloseTo(2);
     expect(grass.castShadow).toBe(false);
+    // The meadow blades keep their up-leaning normals and lose the probes' sky sheen by day.
+    const blades = root.getObjectByName('Garden meadow blades') as THREE.Mesh;
+    expect((blades.material as THREE.Material).defines).toMatchObject({ SUI_CROWN_NORMAL: '', SUI_CROWN_SPECULAR: '' });
     // Contact shade lies just above the ground and fades to nothing at each rim.
     const shade = root.getObjectByName('Garden contact shade') as THREE.Mesh;
     expect(shade.castShadow).toBe(false);

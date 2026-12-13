@@ -519,8 +519,10 @@ export function addGardenDetails(root: THREE.Object3D) {
   const meadowMaterial = material('Garden meadow blade foliage', 0x819455);
   meadowMaterial.side = THREE.DoubleSide;
   meadowMaterial.vertexColors = true;
-  // Up-leaning normals as written on either face (crownNormals.ts), not turned to the viewer.
-  meadowMaterial.defines = { SUI_CROWN_NORMAL: '' };
+  // Up-leaning normals as written on either face (crownNormals.ts), not turned to the viewer. By
+  // day the probes' sky reflection is cut as on the woodland cards (SUI_CROWN_SPECULAR): seen at a
+  // grazing angle the up-leaning blades took the sky's Fresnel sheen and stood out as pale straw.
+  meadowMaterial.defines = { SUI_CROWN_NORMAL: '', SUI_CROWN_SPECULAR: '' };
   const meadowCells = meadowGrid(terrain, solids);
   const meadow = meadowBlades(meadowCells, seeded(0x3ead0));
   const meadowMesh = new THREE.Mesh(meadow.geometry, meadowMaterial);
