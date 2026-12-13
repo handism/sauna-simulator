@@ -410,6 +410,15 @@ const BIAS_TO = 4;
  * air's color they turned grey like fog; fading their coverage showed the alpha-to-coverage dither
  * as a screen; at dusk the lifted rim lost the silhouette (docs/3d-qa/crown-rim/).
  */
+/**
+ * Not in the source: a card seen edge-on keeps only the dense middle of its leaves. Its tilt is the
+ * ratio of the pixel footprint's minor axis to its major axis in the mask (about |cos| of the angle
+ * between the view and the card), and from `from` down to `to` the cutoff rises toward 1. In the
+ * near woodland (10–20 m) each card is 20–30 pixels across and the far fill merges its leaves into
+ * one blob, so a card seen obliquely stood out as one long pointed leaf the size of the card: the
+ * crowns read as clip-art leaves.
+ */
+export const LEAF_EDGE_ON = { from: 0.5, to: 0.15 };
 export const LEAF_SHELL_LEVELS = 7;
 export const LEAF_RIM = 0.3;
 
@@ -429,10 +438,17 @@ float suiLeafFootprint( vec2 uv ) {
 	vec2 dy = dFdy( uv ) * ${LEAF_FOOTPRINT_TEXELS.toFixed(1)};
 	return abs( dx.x * dy.y - dx.y * dy.x ) / max( max( length( dx ), length( dy ) ), 1e-6 );
 }
+// The footprint's minor over major axis: 1 facing the view, toward 0 edge-on.
+float suiLeafFacing( vec2 uv ) {
+	vec2 dx = dFdx( uv ), dy = dFdy( uv );
+	float major = max( dot( dx, dx ), dot( dy, dy ) );
+	return major > 0.0 ? abs( dx.x * dy.y - dx.y * dy.x ) / major : 1.0;
+}
 float suiLeafCoverage( float alpha, vec2 uv ) {
 	float footprint = suiLeafFootprint( uv );
 	float ramp = max( fwidth( alpha ), ${LEAF_FAR_RAMP.toFixed(2)} * smoothstep( 1.0, 2.0, footprint ) );
 	float cutoff = ${CUTOFF.toFixed(1)} - ${LEAF_FAR_FILL.toFixed(2)} * smoothstep( ${FILL_FROM.toFixed(1)}, ${FILL_TO.toFixed(1)}, footprint );
+	cutoff = mix( cutoff, 1.0 + ramp, 1.0 - smoothstep( ${LEAF_EDGE_ON.to.toFixed(2)}, ${LEAF_EDGE_ON.from.toFixed(2)}, suiLeafFacing( uv ) ) );
 	// Below zero far off (a wide ramp under a low cutoff), the clear parts of a card keep a little
 	// coverage: it joins the leaves into a mass, as measured (docs/3d-qa/crown-fill-far/).
 	return smoothstep( cutoff - ramp, cutoff + ramp, alpha );

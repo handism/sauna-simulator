@@ -1,4 +1,4 @@
-"""Validate and summarise same-build SHIMMER_ABBA=1 captures (camera=review required).
+"""Validate and summarise same-build SHIMMER_ABBA=1 captures (camera=review unless --default-views).
 
 python3 scripts/summarize_temporal_variance.py report.json captures-root out
 PNG artifacts stay local; JSON records hashes, replay differences and bounded diagnostics.
@@ -73,6 +73,8 @@ def main():
     parser.add_argument('captures')
     parser.add_argument('out')
     parser.add_argument('--cost', action='store_true', help='summarise cost captures; use - for captures')
+    parser.add_argument('--default-views', action='store_true',
+                        help="accept the app's default views (without &camera=review), e.g. the near woodland")
     args = parser.parse_args()
     report_path = Path(args.report)
     report = json.loads(report_path.read_text())
@@ -84,7 +86,7 @@ def main():
         raise ValueError('Require four successful ABBA tests, no errors/skips/retries')
     bodies = {run: samples(report_path, run) for run in RUNS}
     reference = bodies['before1']
-    if ('&camera=review' not in reference['query'] or not reference['fixedResolution']
+    if (('&camera=review' not in reference['query'] and not args.default_views) or not reference['fixedResolution']
             or not reference.get('controlledFrames')):
         raise ValueError('Require controlled frames, fixed resolution and review camera')
     for run, body in bodies.items():
