@@ -209,6 +209,8 @@ const STONE = /* glsl */ `
 // and blades near the camera that fade to their mean.
 /** The meadow's patches: cycles per meter, and the tint per unit of noise either side of its mean. */
 export const GROUND_PATCH = { frequency: 0.32, tone: [0.5, 0.42, 0.18] };
+/** The meadow's clump stipple (not in the source): cycles per meter, and the tone per unit of noise. */
+export const GROUND_STIPPLE = { frequency: 7, tone: 0.6 };
 const GROUND = /* glsl */ `
   vec3 suiSurfaceP = vSuiSurfacePosition;
   float suiBroad = suiSurfaceNoise(vec3(suiSurfaceP.xz * 0.07, 0.0)) * 0.65
@@ -227,6 +229,11 @@ const GROUND = /* glsl */ `
   // lighter sides and tips of the blades instead of the shaded ground between them.
   float suiClump = suiSurfaceFilteredNoise(vec3(suiSurfaceP.xz * 2.6, 5.3)) * 0.55
     + suiSurfaceFilteredNoise(vec3(suiSurfaceP.xz * 0.95, 8.9)) * 0.45;
+  // Not in the source: a stipple of grass clumps about ten centimeters across and the dark gaps between them,
+  // deepest at a grazing view where the gaps hide behind the blades. Without it the meadow past
+  // the blades was a smooth painted slope; it fades to its mean as the clumps fall below a pixel.
+  float suiStipple = suiSurfaceFilteredNoise(vec3(suiSurfaceP.xz * ${GROUND_STIPPLE.frequency.toFixed(1)}, 2.7)) * 0.6
+    + suiSurfaceFilteredNoise(vec3(suiSurfaceP.xz * ${(GROUND_STIPPLE.frequency * 2.3).toFixed(1)}, 6.1)) * 0.4;
   float suiGrazing = 1.0 - smoothstep(0.05, 0.4, normalize(cameraPosition - suiSurfaceP).y);
   suiGroundTint *= mix(vec3(1.0), vec3(1.2, 1.18, 0.86), suiGrazing * (0.3 + 0.25 * suiDry));
   // Not in the source: patches a few meters across (GROUND_PATCH), lighter and yellower or darker
@@ -234,7 +241,8 @@ const GROUND = /* glsl */ `
   // one flat green between them.
   float suiPatch = suiSurfaceFilteredNoise(vec3(suiSurfaceP.xz * ${GROUND_PATCH.frequency.toFixed(2)}, 11.3)) - 0.5;
   suiGroundTint *= 1.0 + suiPatch * vec3(${GROUND_PATCH.tone.map((v) => v.toFixed(2)).join(', ')});
-  diffuseColor.rgb *= suiGroundTint * (1.0 + (suiTuft - 0.5) * 0.45 + (suiBlade - 0.5) * 0.3 + (suiClump - 0.5) * 0.55);
+  diffuseColor.rgb *= suiGroundTint * (1.0 + (suiTuft - 0.5) * 0.45 + (suiBlade - 0.5) * 0.3 + (suiClump - 0.5) * 0.55
+    + (suiStipple - 0.5) * ${GROUND_STIPPLE.tone.toFixed(2)} * (0.6 + 0.4 * suiGrazing));
   float suiSurfaceRoughness = (suiDry - suiLush) * 0.05;
   float suiSurfaceHeight = suiTuft * 0.004 + suiBlade * 0.0006;
 `;

@@ -99,10 +99,13 @@ describe('meadow grass', () => {
     expect(grid.open[Math.floor(grid.size / 2) * grid.size + grid.size - 4]).toBe(1);
     expect(tuftDensity(5, 0)).toBe(0);
     expect(tuftDensity(0, 41)).toBe(0);
-    // Patches: dense in some places, a sparse scatter in others.
-    const samples = Array.from({ length: 400 }, (_, i) => tuftDensity(20 + (i % 20), 2 + Math.floor(i / 20)));
-    expect(Math.max(...samples)).toBeGreaterThan(2);
-    expect(Math.min(...samples)).toBeLessThan(0.2);
+    // Patches: dense in some places, a scatter of about a third of that in others (never bare lawn).
+    const samples = Array.from({ length: 400 }, (_, i) =>
+      tuftDensity(16 + (i % 20) * 0.6, 2 + Math.floor(i / 20) * 0.9),
+    );
+    expect(Math.max(...samples)).toBeGreaterThan(2.5);
+    expect(Math.min(...samples)).toBeLessThan(1.2);
+    expect(Math.min(...samples)).toBeGreaterThan(0.8);
     const { geometry, blades } = meadowTufts(grid, seeded());
     const position = geometry.attributes.position;
     expect(blades).toBeGreaterThan(1000);
@@ -116,10 +119,11 @@ describe('meadow grass', () => {
       far = Math.max(far, d);
       high = Math.max(high, position.getY(v));
     }
-    expect(near).toBeGreaterThan(10.5);
+    // From where the short blades thin out (8 m, less a tuft's spread), low enough to read as clumps.
+    expect(near).toBeGreaterThan(7.5);
     expect(far).toBeLessThan(40.5);
-    expect(high).toBeGreaterThan(0.2 + 0.3);
-    expect(high).toBeLessThan(0.2 + 0.8);
+    expect(high).toBeGreaterThan(0.2 + 0.2);
+    expect(high).toBeLessThan(0.2 + 0.4);
   });
 
   it('widens far tuft blades to keep about a pixel wide', () => {

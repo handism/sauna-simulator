@@ -1,0 +1,217 @@
+{
+ "quality": "standard",
+ "dpr": 1,
+ "repeat": 3,
+ "order": "B1 A1 A2 B2",
+ "variants": "warmup,product",
+ "metric": "mean drawn-frame interval / repeat (ms)",
+ "views": [
+  {
+   "view": "sauna-day",
+   "beforeMs": [
+    11.594,
+    11.205
+   ],
+   "afterMs": [
+    11.446,
+    11.395
+   ],
+   "ratios": [
+    0.987,
+    1.017
+   ],
+   "draws": [
+    "156",
+    "156"
+   ],
+   "triangles": [
+    "1156961",
+    "1210277"
+   ]
+  },
+  {
+   "view": "sauna-evening",
+   "beforeMs": [
+    14.276,
+    13.773
+   ],
+   "afterMs": [
+    14.125,
+    14.125
+   ],
+   "ratios": [
+    0.989,
+    1.026
+   ],
+   "draws": [
+    "157",
+    "157"
+   ],
+   "triangles": [
+    "1157441",
+    "1210757"
+   ]
+  },
+  {
+   "view": "sauna-night",
+   "beforeMs": [
+    15.025,
+    14.59
+   ],
+   "afterMs": [
+    14.981,
+    14.918
+   ],
+   "ratios": [
+    0.997,
+    1.022
+   ],
+   "draws": [
+    "157",
+    "157"
+   ],
+   "triangles": [
+    "1157441",
+    "1210757"
+   ]
+  },
+  {
+   "view": "water-day",
+   "beforeMs": [
+    13.548,
+    13.222
+   ],
+   "afterMs": [
+    13.524,
+    13.467
+   ],
+   "ratios": [
+    0.998,
+    1.019
+   ],
+   "draws": [
+    "163",
+    "163"
+   ],
+   "triangles": [
+    "1228977",
+    "1282293"
+   ]
+  },
+  {
+   "view": "water-evening",
+   "beforeMs": [
+    15.15,
+    14.856
+   ],
+   "afterMs": [
+    15.025,
+    15.025
+   ],
+   "ratios": [
+    0.992,
+    1.011
+   ],
+   "draws": [
+    "164",
+    "164"
+   ],
+   "triangles": [
+    "1229457",
+    "1282773"
+   ]
+  },
+  {
+   "view": "water-night",
+   "beforeMs": [
+    15.685,
+    15.438
+   ],
+   "afterMs": [
+    15.62,
+    15.555
+   ],
+   "ratios": [
+    0.996,
+    1.008
+   ],
+   "draws": [
+    "164",
+    "164"
+   ],
+   "triangles": [
+    "1229457",
+    "1282773"
+   ]
+  },
+  {
+   "view": "totonou-day",
+   "beforeMs": [
+    8.852,
+    9.032
+   ],
+   "afterMs": [
+    8.994,
+    9.009
+   ],
+   "ratios": [
+    1.016,
+    0.997
+   ],
+   "draws": [
+    "102",
+    "102"
+   ],
+   "triangles": [
+    "975407",
+    "1028723"
+   ]
+  },
+  {
+   "view": "totonou-evening",
+   "beforeMs": [
+    11.545,
+    11.594
+   ],
+   "afterMs": [
+    11.695,
+    11.647
+   ],
+   "ratios": [
+    1.013,
+    1.005
+   ],
+   "draws": [
+    "103",
+    "103"
+   ],
+   "triangles": [
+    "975887",
+    "1029203"
+   ]
+  },
+  {
+   "view": "totonou-night",
+   "beforeMs": [
+    12.181,
+    12.232
+   ],
+   "afterMs": [
+    12.294,
+    12.294
+   ],
+   "ratios": [
+    1.009,
+    1.005
+   ],
+   "draws": [
+    "103",
+    "103"
+   ],
+   "triangles": [
+    "975887",
+    "1029203"
+   ]
+  }
+ ]
+}
