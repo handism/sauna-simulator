@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
   applySurfaceDetails,
+  DECK_BOARDS,
   GROUND_STIPPLE,
+  HEATER_STONES,
   MOSS_FREE,
   patchSurfaceDetailShader,
   ROOM_FLOOR,
@@ -56,7 +58,7 @@ describe('deck, stone and procedural flat-color surface details', () => {
       expect(shader.fragmentShader.match(/sampler2D/g)?.length ?? 0).toBe(
         THREE.ShaderLib.standard.fragmentShader.match(/sampler2D/g)?.length ?? 0,
       );
-      expect(material.customProgramCacheKey()).toContain(`original|surface-details-${kind}-v1|winter-snow`);
+      expect(material.customProgramCacheKey()).toContain(`original|surface-details-${kind}-v2|winter-snow`);
       expect(shader.vertexShader).toContain('vSuiSurfacePosition = (modelMatrix');
       expect(shader.vertexShader).toContain('vSuiSurfaceUp = normalize(mat3(modelMatrix) * objectNormal).y');
       material.dispose();
@@ -94,6 +96,47 @@ describe('deck, stone and procedural flat-color surface details', () => {
     expect(fragment.indexOf('suiBoardSeed = suiSurfaceHash')).toBeLessThan(fragment.indexOf('#endif', boards));
     for (const { center } of [ROOM_FLOOR.stove, ROOM_FLOOR.pail])
       expect(fragment).toContain(`vec2(${center[0].toFixed(4)}, ${center[1].toFixed(4)})`);
+  });
+
+  it('marks the open deck in the modelled boards, outside the room floor', () => {
+    const shader = {
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    patchSurfaceDetailShader(shader, 'deck');
+    const fragment = shader.fragmentShader;
+    const outdoor = fragment.indexOf('#ifndef SUI_ROOM_FLOOR');
+    const planks = fragment.indexOf('float suiPlankTop');
+    expect(planks).toBeGreaterThan(outdoor);
+    expect(planks).toBeLessThan(fragment.indexOf('#endif', outdoor));
+    expect(fragment).toContain(`mod(suiSurfaceP.x - ${DECK_BOARDS.phase.toFixed(4)}, ${DECK_BOARDS.pitch.toFixed(4)})`);
+    expect(fragment).toContain(`mod(suiSurfaceP.z - ${DECK_BOARDS.start.toFixed(4)}, ${DECK_BOARDS.span.toFixed(4)})`);
+    expect(fragment).toContain(
+      'suiSurfaceRoughness = suiDeckTop * ((0.5 - suiGrain) * 0.12) + suiSeam * 0.15 + suiPlankRoughness',
+    );
+    // Boards (sauna.glb): 0.19m every 0.2m from x 0.055, 1.488m every 1.5m from z -1.644.
+    expect(DECK_BOARDS.width).toBeLessThan(DECK_BOARDS.pitch);
+    expect(DECK_BOARDS.length).toBeLessThan(DECK_BOARDS.span);
+    // The screws stay on the board, the last joist on its length.
+    for (const row of DECK_BOARDS.rows) {
+      expect(row - DECK_BOARDS.screw.radius).toBeGreaterThan(DECK_BOARDS.grime);
+      expect(row + DECK_BOARDS.screw.radius).toBeLessThan(DECK_BOARDS.width - DECK_BOARDS.grime);
+    }
+    const { first, every, count } = DECK_BOARDS.joists;
+    expect(first + every * (count - 1)).toBeLessThan(DECK_BOARDS.length - first + 1e-6);
+  });
+
+  it('varies the stove stones by their object random and darkens faces turned down', () => {
+    const shader = {
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    patchSurfaceDetailShader(shader, 'heater');
+    const fragment = shader.fragmentShader;
+    expect(fragment).toContain('suiStone = vColor.r;');
+    expect(fragment).toContain(`vec3(${HEATER_STONES.rust.map((v) => v.toFixed(4)).join(', ')})`);
+    expect(fragment).toContain(`(1.0 - ${HEATER_STONES.shade.toFixed(4)} * suiTurnedDown)`);
+    expect(HEATER_STONES.film[0]).toBeLessThan(HEATER_STONES.film[1]);
   });
 
   it('grows moss only on the charcoal stones, outside the room, deck and plunge', () => {
