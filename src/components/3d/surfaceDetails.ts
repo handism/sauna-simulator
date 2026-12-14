@@ -107,6 +107,64 @@ const ROOM_BOARDS = /* glsl */ `
 `;
 /** The open deck's weathering: the silvered share at most, the extra board contrast and darkening. */
 export const DECK_WEATHER = { silver: 0.45, boards: 0.14, darker: 0.1 };
+/**
+ * The open deck's boards as laid in the model (world m): one 0.19m board every 0.2m across from x
+ * `phase`, 1.488m long every 1.5m along from z `start`, top at y `top`. Not in the source: grime in
+ * the board edges (`grime` wide, darkening by `edge`), darker end grain (`end`), a figure along each
+ * board, and a pair of screw heads at each of the joists (`joists` along the board, `rows` across).
+ */
+export const DECK_BOARDS = {
+  phase: 0.055,
+  pitch: 0.2,
+  width: 0.19,
+  start: -1.644,
+  span: 1.5,
+  length: 1.488,
+  top: 0.075,
+  grime: 0.014,
+  edge: 0.4,
+  end: { reach: 0.05, shade: 0.25 },
+  figure: 0.2,
+  joists: { first: 0.06, every: 0.456, count: 4 },
+  rows: [0.035, 0.155],
+  screw: { radius: 0.0035, stain: 0.012 },
+} as const;
+const DB = DECK_BOARDS;
+const DECK_PLANKS = /* glsl */ `
+  // Not in the source: the open deck read as clean, new boards. Each board gathers grime along its
+  // edges and darker, greyer end grain, shows a long figure, and is screwed down at each joist. All
+  // in the board's own coordinates, so they follow the modelled boards and gaps; widths are filtered
+  // over the pixel's footprint and the marks fade to their mean (or away) once subpixel.
+  float suiPlankTop = suiDeckTop * step(0.9, vSuiSurfaceUp) * (1.0 - smoothstep(0.006, 0.012, abs(suiSurfaceP.y - ${g(DB.top)})));
+  if (suiPlankTop > 0.0) {
+    vec2 suiPlank = vec2(mod(suiSurfaceP.x - ${g(DB.phase)}, ${g(DB.pitch)}), mod(suiSurfaceP.z - ${g(DB.start)}, ${g(DB.span)}));
+    vec2 suiFoot = max(fwidth(suiSurfaceP.xz), vec2(1e-5));
+    float suiEdgeDistance = min(suiPlank.x, ${g(DB.width)} - suiPlank.x);
+    float suiEndDistance = min(suiPlank.y, ${g(DB.length)} - suiPlank.y);
+    float suiGrimeNoise = suiSurfaceFilteredNoise(vec3(suiSurfaceP.x * 30.0, suiSurfaceP.z * 4.0, suiBoardSeed * 9.0));
+    float suiGrime = 1.0 - smoothstep(0.0, ${g(DB.grime)} * (0.6 + 0.8 * suiGrimeNoise) + suiFoot.x, suiEdgeDistance);
+    suiGrime = mix(suiGrime, ${g((DB.grime / DB.width) * 0.6)}, smoothstep(${g(DB.grime * 0.5)}, ${g(DB.grime * 2)}, suiFoot.x));
+    float suiEndGrain = 1.0 - smoothstep(0.0, ${g(DB.end.reach)} + suiFoot.y, suiEndDistance);
+    suiEndGrain = mix(suiEndGrain, ${g((DB.end.reach / DB.span) * 1.0)}, smoothstep(${g(DB.end.reach * 0.5)}, ${g(DB.end.reach * 2)}, suiFoot.y));
+    float suiFigure = suiSurfaceFilteredNoise(vec3(suiSurfaceP.x * 42.0 + suiBend * 2.5, suiSurfaceP.z * 0.4, suiBoardSeed * 31.0));
+    float suiJoist = (suiPlank.y - ${g(DB.joists.first)}) / ${g(DB.joists.every)};
+    float suiAlongScrew = abs(suiJoist - clamp(floor(suiJoist + 0.5), 0.0, ${(DB.joists.count - 1).toFixed(1)})) * ${g(DB.joists.every)};
+    float suiAcrossScrew = min(abs(suiPlank.x - ${g(DB.rows[0])}), abs(suiPlank.x - ${g(DB.rows[1])}));
+    float suiScrewDistance = length(vec2(suiAcrossScrew, suiAlongScrew));
+    float suiScrewFoot = max(suiFoot.x, suiFoot.y);
+    float suiScrewFade = 1.0 - smoothstep(${g(DB.screw.radius)}, ${g(DB.screw.radius * 4)}, suiScrewFoot);
+    float suiScrew = (1.0 - smoothstep(${g(DB.screw.radius)} - suiScrewFoot, ${g(DB.screw.radius)} + suiScrewFoot, suiScrewDistance)) * suiScrewFade;
+    float suiStain = (1.0 - smoothstep(${g(DB.screw.radius)}, ${g(DB.screw.stain)} * (0.7 + 0.6 * suiGrimeNoise), suiScrewDistance))
+      * (1.0 - smoothstep(${g(DB.screw.stain)}, ${g(DB.screw.stain * 4)}, suiScrewFoot));
+    diffuseColor.rgb *= 1.0 + suiPlankTop * (suiFigure - 0.5) * ${g(DB.figure)};
+    vec3 suiEndTone = vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.93, 0.92, 0.9);
+    diffuseColor.rgb = mix(diffuseColor.rgb, suiEndTone, suiPlankTop * suiEndGrain * 0.5);
+    diffuseColor.rgb *= 1.0 - suiPlankTop * (${g(DB.edge)} * suiGrime + ${g(DB.end.shade)} * suiEndGrain + 0.35 * suiStain);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.034, 0.032), suiPlankTop * suiScrew);
+    suiPlankRoughness = suiPlankTop * (0.08 * suiGrime + 0.06 * suiEndGrain - 0.25 * suiScrew);
+    suiPlankHeight = suiPlankTop * (-0.0006 * suiGrime - 0.0004 * suiScrew);
+  }
+`;
 const DECK = /* glsl */ `
   vec3 suiSurfaceP = vSuiSurfacePosition;
   float suiBoardSeed = 0.5;
@@ -114,6 +172,8 @@ const DECK = /* glsl */ `
     suiBoardSeed = vColor.r;
   #endif
   ${ROOM_BOARDS}
+  float suiPlankRoughness = 0.0;
+  float suiPlankHeight = 0.0;
   // Deck planks run along world Z. Limit to their top near ground level;
   // the same exported ash material also appears on posts and overhead timber.
   float suiDeckTop = 1.0 - smoothstep(0.25, 0.45, abs(suiSurfaceP.y));
@@ -130,10 +190,11 @@ const DECK = /* glsl */ `
   float suiSilver = suiDeckTop * clamp((suiWeather - 0.35) * 1.6 + (suiBoardSeed - 0.5) * 0.8, 0.0, 1.0) * ${DECK_WEATHER.silver.toFixed(2)};
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.95, 0.96, 0.98), suiSilver);
   diffuseColor.rgb *= 1.0 + suiDeckTop * ((suiBoardSeed - 0.5) * ${DECK_WEATHER.boards.toFixed(2)} - ${DECK_WEATHER.darker.toFixed(2)});
+  ${DECK_PLANKS}
   #endif
   diffuseColor.rgb *= (1.0 - 0.65 * suiSeam) * (1.0 - suiContact);
-  float suiSurfaceRoughness = suiDeckTop * ((0.5 - suiGrain) * 0.12) + suiSeam * 0.15;
-  float suiSurfaceHeight = suiDeckTop * (suiGrain * 0.00022 + suiFiber * 0.00006) - suiSeam * 0.002;
+  float suiSurfaceRoughness = suiDeckTop * ((0.5 - suiGrain) * 0.12) + suiSeam * 0.15 + suiPlankRoughness;
+  float suiSurfaceHeight = suiDeckTop * (suiGrain * 0.00022 + suiFiber * 0.00006) - suiSeam * 0.002 + suiPlankHeight;
 `;
 const f = (v: number) => v.toFixed(3);
 /**
@@ -356,18 +417,50 @@ const TOWEL = /* glsl */ `
 // Not in the source, as drawn only: at dusk and night the scale keeps `dusk` of its share. Lit by the
 // blue-hour probes through the glass, the pale tops read lavender-white above a dark room.
 export const HEATER_SCALE = { from: 0.88, to: 1.0, color: [0.26, 0.27, 0.29], most: 0.55, dusk: 0.35 } as const;
+/**
+ * Not in the source: the stones' own variety. Scale patch frequencies (1/m), each stone's greenish
+ * and rust tints, the face mottling, and the darkening of faces turned down (by the normal's up
+ * component, from fully at `under[0]` to none at `under[1]`).
+ */
+export const HEATER_STONES = {
+  scale: [26, 71],
+  film: [0.3, 0.8],
+  green: [0.9, 1.03, 0.96],
+  rust: [1.1, 0.97, 0.88],
+  mottle: 0.28,
+  under: [-0.55, 0.35],
+  shade: 0.45,
+} as const;
 /** The pile's ember glow: linear radiance at most, fading above `deep` and outside the `core` radius (m). */
 export const HEATER_EMBER = { color: [0.26, 0.056, 0.011], deep: [0.5, 0.9], core: [0.12, 0.34] } as const;
 const HEATER = /* glsl */ `
   vec3 suiSurfaceP = vSuiSurfacePosition;
-  float suiScalePatch = suiSurfaceFilteredNoise(suiSurfaceP * 26.0) * 0.65 + suiSurfaceFilteredNoise(suiSurfaceP * 71.0 + 2.3) * 0.35;
+  float suiScalePatch = suiSurfaceFilteredNoise(suiSurfaceP * ${g(HEATER_STONES.scale[0])}) * 0.65
+    + suiSurfaceFilteredNoise(suiSurfaceP * ${g(HEATER_STONES.scale[1])} + 2.3) * 0.35;
   float suiScale = smoothstep(${HEATER_SCALE.from.toFixed(2)}, ${HEATER_SCALE.to.toFixed(2)}, suiSurfaceP.y)
-    * smoothstep(0.15, 0.75, vSuiSurfaceUp) * smoothstep(0.42, 0.62, suiScalePatch);
+    * smoothstep(0.15, 0.75, vSuiSurfaceUp) * smoothstep(${g(HEATER_STONES.film[0])}, ${g(HEATER_STONES.film[1])}, suiScalePatch);
   #ifdef SUI_IRRADIANCE
   suiScale *= mix(1.0, ${HEATER_SCALE.dusk.toFixed(2)}, suiIrradianceEvening);
   #endif
   float suiStoneTone = suiSurfaceFilteredNoise(suiSurfaceP * 9.0);
   diffuseColor.rgb *= mix(vec3(0.9, 0.93, 0.97), vec3(1.12, 1.1, 1.06), suiStoneTone);
+  // Not in the source: every stone was the same flat charcoal, each face one even tone. Each stone
+  // (its object random) leans greenish-black, neutral or rust-brown; its faces mottle, carry pale
+  // crystals and dark pits that fade to their mean once subpixel, and faces turned down into the
+  // pile darken, as the probes light the gaps between stones as if they were open.
+  float suiStone = 0.5;
+  #ifdef USE_COLOR
+    suiStone = vColor.r;
+  #endif
+  float suiStoneKind = fract(suiStone * 7.31 + 0.17);
+  vec3 suiStoneHue = mix(vec3(${HEATER_STONES.green.map(g).join(', ')}), vec3(1.0), smoothstep(0.25, 0.55, suiStoneKind));
+  suiStoneHue = mix(suiStoneHue, vec3(${HEATER_STONES.rust.map(g).join(', ')}), smoothstep(0.75, 0.95, suiStoneKind));
+  float suiFaceMottle = suiSurfaceFilteredNoise(suiSurfaceP * 30.0 + suiStone * 13.0);
+  float suiCrystal = suiSurfaceMask(suiSurfaceP * 140.0 + suiStone * 7.0, 0.72, 0.8, 0.08);
+  float suiPit = suiSurfaceMask(suiSurfaceP * 95.0 + 5.3, 0.74, 0.82, 0.07);
+  float suiTurnedDown = 1.0 - smoothstep(${g(HEATER_STONES.under[0])}, ${g(HEATER_STONES.under[1])}, vSuiSurfaceUp);
+  diffuseColor.rgb *= suiStoneHue * (1.0 + (suiFaceMottle - 0.5) * ${g(HEATER_STONES.mottle)})
+    * (1.0 + 0.35 * suiCrystal) * (1.0 - 0.3 * suiPit) * (1.0 - ${g(HEATER_STONES.shade)} * suiTurnedDown);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${HEATER_SCALE.color.map((v) => v.toFixed(2)).join(', ')}) * (0.85 + 0.3 * suiScalePatch),
     suiScale * ${HEATER_SCALE.most.toFixed(2)});
   float suiSurfaceRoughness = suiScale * 0.12;
@@ -471,6 +564,6 @@ export function applySurfaceDetails(material: THREE.MeshStandardMaterial, kind: 
     previous.call(material, shader, renderer);
     patchSurfaceDetailShader(shader, kind);
   };
-  material.customProgramCacheKey = () => `${previousKey.call(material)}|surface-details-${kind}-v1`;
+  material.customProgramCacheKey = () => `${previousKey.call(material)}|surface-details-${kind}-v2`;
   material.needsUpdate = true;
 }

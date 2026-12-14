@@ -1,0 +1,157 @@
+{
+ "metric": "after \u00f7 before (deck boards and stove stones; product builds), first and second pair",
+ "captures": "resolution-shimmer.visual.ts SHIMMER_FIXED=1 SHIMMER_CONTROLLED=1 SHIMMER_RATIOS=1.5, default views",
+ "order": "B1 A1 A2 B2",
+ "views": [
+  {
+   "view": "sauna-day",
+   "pixel": [
+    1.003,
+    1.003
+   ],
+   "tile": [
+    1.002,
+    1.002
+   ],
+   "tileP99": [
+    1.0,
+    1.0
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "sauna-evening",
+   "pixel": [
+    1.003,
+    1.003
+   ],
+   "tile": [
+    1.0,
+    1.0
+   ],
+   "tileP99": [
+    1.0,
+    1.0
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "totonou-day",
+   "pixel": [
+    1.005,
+    1.005
+   ],
+   "tile": [
+    1.021,
+    1.021
+   ],
+   "tileP99": [
+    1.005,
+    1.005
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "totonou-evening",
+   "pixel": [
+    1.002,
+    1.002
+   ],
+   "tile": [
+    1.017,
+    1.017
+   ],
+   "tileP99": [
+    1.0,
+    1.0
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "water-day",
+   "pixel": [
+    1.0,
+    1.0
+   ],
+   "tile": [
+    1.0,
+    1.0
+   ],
+   "tileP99": [
+    1.0,
+    1.0
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "view": "water-evening",
+   "pixel": [
+    1.0,
+    1.0
+   ],
+   "tile": [
+    1.0,
+    1.0
+   ],
+   "tileP99": [
+    1.0,
+    1.0
+   ],
+   "replay": {
+    "before": [
+     1.0,
+     1.0
+    ],
+    "after": [
+     1.0,
+     1.0
+    ]
+   }
+  }
+ ]
+}
