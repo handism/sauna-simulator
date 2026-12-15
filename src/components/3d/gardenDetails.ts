@@ -480,7 +480,9 @@ export function addGardenDetails(root: THREE.Object3D) {
     movingGrass.push(mesh);
     group.add(mesh);
   }
-  const lamps: THREE.Mesh[] = [];
+  // The lamps' glowing drums, one mesh for all lanterns (one draw).
+  const lampSpots: THREE.Vector3[] = [];
+  const lampGeometries: THREE.BufferGeometry[] = [];
   const lampMaterial = material('Garden amber lantern', 0xf1c284);
   lampMaterial.emissive.setHex(0xffb75c);
   for (const [x, z] of [
@@ -488,16 +490,23 @@ export function addGardenDetails(root: THREE.Object3D) {
     [-1.9, 4.3],
     [3.2, 7.9],
     [0.1, 10.7],
+    // Not in the source: the left and back of the lounge's view, where the dusk garden was one even
+    // blue-grey silhouette with a single small lantern in sight (docs/3d-qa/dusk-garden/).
+    [5.4, 8.7],
+    [9.4, 6.4],
+    [4.7, 13.6],
   ]) {
     const y = floor(x, z);
     contacts.push([x, z, 0, 0, 0.38, 0.6]);
     add(new THREE.CylinderGeometry(0.13, 0.17, 0.48, 8), stone, x, y + 0.24, z);
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.13, 8), lampMaterial);
-    lamp.position.set(x, y + 0.48, z);
-    lamps.push(lamp);
-    group.add(lamp);
+    lampGeometries.push(new THREE.CylinderGeometry(0.095, 0.095, 0.13, 8).translate(x, y + 0.48, z));
+    lampSpots.push(new THREE.Vector3(x, y + 0.48, z));
     add(new THREE.ConeGeometry(0.24, 0.13, 8), stone, x, y + 0.6, z);
   }
+  const lamps = new THREE.Mesh(mergeGeometries(lampGeometries), lampMaterial);
+  for (const geometry of lampGeometries) geometry.dispose();
+  lamps.name = 'Garden lantern lamps';
+  group.add(lamps);
   const flowers: THREE.Mesh[] = [];
   for (const [mat, geometries] of batches) {
     const merged = mergeGeometries(geometries);
@@ -621,11 +630,10 @@ export function addGardenDetails(root: THREE.Object3D) {
   const poolPositions: number[] = [];
   const poolColors: number[] = [];
   const RIM = 16;
-  const POOL_RINGS = [0, 0.18, 0.4, 0.7, 1.05, 1.5];
-  const falloff = (r: number) => 1 / (1 + (r / 0.32) ** 2);
-  const poolWeight = (r: number) => (falloff(r) - falloff(1.5)) / (1 - falloff(1.5));
-  for (const lamp of lamps) {
-    const { x, z } = lamp.position;
+  const POOL_RINGS = [0, 0.18, 0.4, 0.7, 1.05, 1.5, 2.2];
+  const falloff = (r: number) => 1 / (1 + (r / 0.45) ** 2);
+  const poolWeight = (r: number) => (falloff(r) - falloff(2.2)) / (1 - falloff(2.2));
+  for (const { x, z } of lampSpots) {
     const ring = (r: number) =>
       Array.from({ length: RIM }, (_, k) => {
         const a = (k / RIM) * Math.PI * 2;
@@ -693,7 +701,7 @@ export function addGardenDetails(root: THREE.Object3D) {
   const forestNight = new THREE.Color().setRGB(0.035, 0.06, 0.1).multiplyScalar(FOREST_DAY);
   const FOREST_OVERCAST =
     (FOREST_DAY * OVERCAST_RIDGE[0] * 0.8) / (0.2126 * hillDay[0].r + 0.7152 * hillDay[0].g + 0.0722 * hillDay[0].b);
-  const POOL_RADIANCE = 0.12;
+  const POOL_RADIANCE = 0.22;
   return {
     group,
     /** The source's grass clumps moved out of their boulders (tuckGrassBehindBoulders). */
@@ -716,17 +724,7 @@ export function addGardenDetails(root: THREE.Object3D) {
       // left its mirror pipeline to the first frame that shows it. Small clumps; little is lost.
       if (grass.defines) delete grass.defines[LEAF_TRANSMIT_DEFINE];
       grass.needsUpdate = true;
-      for (const mesh of [
-        ...hills,
-        farForest.mesh,
-        stream,
-        shade,
-        pool,
-        ...movingGrass,
-        ...lamps,
-        meadowMesh,
-        tuftMesh,
-      ])
+      for (const mesh of [...hills, farForest.mesh, stream, shade, pool, ...movingGrass, lamps, meadowMesh, tuftMesh])
         mesh.castShadow = false;
       for (const mesh of [...hills, farForest.mesh, shade, pool]) mesh.receiveShadow = false;
       for (const butterfly of butterflies)
@@ -750,7 +748,7 @@ export function addGardenDetails(root: THREE.Object3D) {
       const time = reducedMotion ? 0 : seconds;
       clock.value = time;
       const evening = Math.min(1, timeOfDay);
-      lampMaterial.emissiveIntensity = evening * 3;
+      lampMaterial.emissiveIntensity = evening * 5;
       // Scene-linear radiance at the lamp's foot (before exposure); hidden by day.
       poolMaterial.color.copy(lampMaterial.emissive).multiplyScalar(evening * POOL_RADIANCE);
       pool.visible = evening > 0;
