@@ -7,7 +7,9 @@ import {
   WOODLAND_ROUGHNESS,
   WOODLAND_SPECULAR,
   crownShade,
+  STRAY_CARDS,
   crownTint,
+  gatherStrayCards,
   roundWoodlandCrowns,
 } from './crownNormals';
 import type { CrownFootprint } from './forestFloor';
@@ -206,5 +208,110 @@ describe('woodland crown normals', () => {
       fragment.indexOf('RE_IndirectSpecular('),
     );
     expect(scale).toBeLessThan(fragment.indexOf('vec3 totalSpecular'));
+  });
+});
+
+/** Upright 0.2m leaf cards at the given centers, facing +z. */
+function cardsAt(centers: [number, number, number][]) {
+  const positions: number[] = [];
+  const index: number[] = [];
+  for (const [x, y, z] of centers) {
+    const base = positions.length / 3;
+    positions.push(x - 0.1, y - 0.1, z, x + 0.1, y - 0.1, z, x + 0.1, y + 0.1, z, x - 0.1, y + 0.1, z);
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute(
+    'normal',
+    new THREE.Float32BufferAttribute(
+      new Array(positions.length).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)),
+      3,
+    ),
+  );
+  geometry.setIndex(index);
+  return geometry;
+}
+
+describe('stray woodland cards', () => {
+  // A clump of twelve cards 0.1m apart above a trunk, and one card 2m off to the side.
+  const clump: [number, number, number][] = Array.from({ length: 12 }, (_, n) => [
+    (n % 4) * 0.1,
+    3 + Math.floor(n / 4) * 0.1,
+    0,
+  ]);
+  const stray: [number, number, number] = [2.15, 3.1, 0.4];
+  const build = (withTrunk = true) => {
+    const root = new THREE.Group();
+    const leaves = new THREE.Mesh(
+      cardsAt([...clump, stray]),
+      new THREE.MeshStandardMaterial({ name: 'V6 woodland leaf 2 card', side: THREE.DoubleSide }),
+    );
+    root.add(leaves);
+    if (withTrunk)
+      root.add(
+        new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.15, 4).translate(0.15, 2, 0),
+          new THREE.MeshStandardMaterial({ name: 'Tree bark' }),
+        ),
+      );
+    return { root, leaves };
+  };
+  const center = (position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, card: number) =>
+    [0, 1, 2, 3]
+      .reduce((sum, k) => sum.add(new THREE.Vector3().fromBufferAttribute(position, card * 4 + k)), new THREE.Vector3())
+      .multiplyScalar(0.25);
+
+  it('moves a lone card in to the middle of its nearest cards, keeping its shape', () => {
+    const { root, leaves } = build();
+    const position = leaves.geometry.attributes.position;
+    const before = Array.from(position.array);
+    expect(gatherStrayCards(root)).toBe(1);
+    // The clump is crowded and stays.
+    expect(Array.from(position.array).slice(0, 12 * 12)).toEqual(before.slice(0, 12 * 12));
+    const nearest = clump
+      .map((c) => new THREE.Vector3(...c))
+      .sort((a, b) => a.distanceTo(new THREE.Vector3(...stray)) - b.distanceTo(new THREE.Vector3(...stray)))
+      .slice(0, STRAY_CARDS.nearest);
+    const middle = nearest.reduce((sum, c) => sum.add(c), new THREE.Vector3()).multiplyScalar(1 / nearest.length);
+    const size = Math.hypot(0.2, 0.2);
+    const moved = center(position, 12);
+    expect(moved.distanceTo(middle)).toBeCloseTo(STRAY_CARDS.keep * size, 5);
+    // Toward the clump, along the line from where it hung.
+    const shift = moved.clone().sub(new THREE.Vector3(...stray));
+    expect(
+      shift
+        .clone()
+        .normalize()
+        .dot(
+          middle
+            .clone()
+            .sub(new THREE.Vector3(...stray))
+            .normalize(),
+        ),
+    ).toBeCloseTo(1, 5);
+    for (let k = 0; k < 4; k++)
+      for (let axis = 0; axis < 3; axis++)
+        expect(position.getComponent(48 + k, axis) - before[(48 + k) * 3 + axis]).toBeCloseTo(
+          shift.getComponent(axis),
+          5,
+        );
+    expect(leaves.geometry.boundingBox!.max.x).toBeLessThan(1);
+  });
+
+  it('moves no card without a trunk near it', () => {
+    const { root } = build(false);
+    expect(gatherStrayCards(root)).toBe(0);
+  });
+
+  it('follows the mesh transform', () => {
+    const { root, leaves } = build();
+    leaves.position.set(0, 0, 0);
+    root.scale.setScalar(2);
+    root.updateMatrixWorld(true);
+    expect(gatherStrayCards(root)).toBe(1);
+    // In world space the card sits half its (world) size from the middle of its neighbours.
+    const moved = center(leaves.geometry.attributes.position, 12).applyMatrix4(leaves.matrixWorld);
+    expect(moved.x).toBeLessThan(2 * 0.5);
   });
 });
