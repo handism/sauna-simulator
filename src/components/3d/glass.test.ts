@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { applyGlass, fresnel, GLASS, GLASS_LIGHT_VIEW, GLASS_LIGHTS, GLASS_MIST, slab } from './glass';
+import {
+  applyGlass,
+  fresnel,
+  GLASS,
+  GLASS_LIGHT_VIEW,
+  GLASS_LIGHTS,
+  GLASS_MIST,
+  PAIL_WATER,
+  pailRun,
+  slab,
+} from './glass';
 import { GLOSSY_SOURCES } from './glossyLights';
 import { MIRROR_LAYER } from './planarReflection';
 import { createIrradianceUniforms } from './irradiance';
@@ -133,7 +143,10 @@ describe('glass', () => {
     const { transmittance, reflectance } = slab(1, optics);
     for (const r of reflectance) expect(r).toBeCloseTo(fresnel(1, 1.333), 6);
     transmittance.forEach((t, i) => expect(t).toBeCloseTo((1 - fresnel(1, 1.333)) * optics.tint[i], 6));
-    for (const t of transmittance) expect(t).toBeLessThan(0.6);
+    // The depth seen through it darkens the pail's inside: little by the wall, most at the bottom.
+    const depth = PAIL_WATER.surface - PAIL_WATER.bottom;
+    PAIL_WATER.absorb.forEach((k) => expect(Math.exp(-k * depth)).toBeLessThan(0.5));
+    for (const t of optics.tint) expect(t).toBeGreaterThan(0.5);
   });
 
   it('mists only the architectural panes on the room box, taking the view and glowing with the light on them', () => {
@@ -161,5 +174,21 @@ describe('glass', () => {
     // Every share stays within 0..1: the haze and the film's top.
     expect(GLASS_MIST.haze + GLASS_MIST.low).toBeLessThanOrEqual(1);
     expect(GLASS_MIST.haze).toBeLessThan(0.15);
+  });
+
+  it('runs the refracted view in the pail to its bottom or its inner wall', () => {
+    const [cx, cz] = PAIL_WATER.center;
+    const depth = PAIL_WATER.surface - PAIL_WATER.bottom;
+    // Straight down from the centre: the full depth.
+    expect(pailRun([cx, cz], [0, -1, 0])).toBeCloseTo(depth, 6);
+    // Slanting toward a wall from a point 2 cm from it: it reaches the wall first.
+    const near = pailRun([cx + 0.17, cz], [Math.sin(0.6), -Math.cos(0.6), 0]);
+    expect(near).toBeGreaterThan(0);
+    expect(near).toBeLessThan(0.05);
+    // The same slant away from that wall crosses the water and meets the bottom.
+    expect(pailRun([cx + 0.17, cz], [-Math.sin(0.6), -Math.cos(0.6), 0])).toBeCloseTo(depth / Math.cos(0.6), 6);
+    // Outside the wall, or looking up: no water.
+    expect(pailRun([cx + 0.3, cz], [0, -1, 0])).toBe(0);
+    expect(pailRun([cx, cz], [0, 1, 0])).toBe(0);
   });
 });
