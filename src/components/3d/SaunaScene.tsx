@@ -16,7 +16,7 @@ import { createSteamHaze, hazeColor } from './steamHaze';
 import { updateShimmer } from './heatShimmer';
 import { addGardenDetails } from './gardenDetails';
 import { IMPOSTOR_FILE } from './farForest';
-import { roundWoodlandCrowns } from './crownNormals';
+import { gatherStrayCards, roundWoodlandCrowns } from './crownNormals';
 import { createForestFloor, type CrownFootprint } from './forestFloor';
 import { shapeEvergreenCones, splitEvergreenWoodland } from './evergreenWoodland';
 import { addSpringFlowers } from './springFlowers';
@@ -812,6 +812,7 @@ export default function SaunaScene({
             gardenScenes.push(woodland);
             const crowns: CrownFootprint[] = [];
             setData('evergreenConeCards', String(shapeEvergreenCones(woodland)));
+            setData('gatheredStrayCards', String(gatherStrayCards(woodland)));
             setData('roundedCrownCards', String(roundWoodlandCrowns(woodland, crowns)));
             forestFloor.update(crowns);
             setData('evergreenTrees', String(splitEvergreenWoodland(woodland)));

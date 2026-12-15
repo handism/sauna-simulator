@@ -28,6 +28,138 @@ const SHELL_TO = 1.45;
 /** Least half extent of a crown (m), so a narrow crown does not shade like a blade. */
 const MIN_EXTENT = 0.6;
 
+/**
+ * Not in the source: a woodland card with fewer than `company` other cards of its tree closer than
+ * `reach` times its own size moves to `keep` times its size from the middle of its `nearest` closest
+ * cards. About 7% of the cards hung alone off the crowns, and against the sky (above all as dusk
+ * silhouettes) they read as single leaves floating beside the trees, like confetti.
+ */
+export const STRAY_CARDS = { reach: 1, company: 2, nearest: 6, keep: 0.5 };
+
+/** The center and size (longest span) of each woodland card, in world space. */
+function cardSpans(mesh: THREE.Mesh) {
+  const index = mesh.geometry.index!;
+  const position = mesh.geometry.attributes.position;
+  const corner = new THREE.Vector3();
+  const corners = Array.from({ length: 6 }, () => new THREE.Vector3());
+  const cards: { center: THREE.Vector3; size: number }[] = [];
+  for (let card = 0; card < Math.floor(index.count / 6); card++) {
+    const center = new THREE.Vector3();
+    for (let k = 0; k < 6; k++) {
+      corners[k].fromBufferAttribute(position, index.getX(card * 6 + k)).applyMatrix4(mesh.matrixWorld);
+      center.add(corners[k]);
+    }
+    center.multiplyScalar(1 / 6);
+    let size = 0;
+    for (let a = 0; a < 6; a++)
+      for (let b = a + 1; b < 6; b++) size = Math.max(size, corner.subVectors(corners[a], corners[b]).lengthSq());
+    cards.push({ center, size: Math.sqrt(size) });
+  }
+  return cards;
+}
+
+/**
+ * Move the woodland's stray cards (`STRAY_CARDS`) in to the nearest clump of their tree. Call after
+ * shapeEvergreenCones and before roundWoodlandCrowns (the crowns' shape and shell follow the moved
+ * cards) and the model preparation (which broadens the cards and adds their copies). Returns the
+ * number of cards moved.
+ */
+export function gatherStrayCards(root: THREE.Object3D) {
+  root.updateMatrixWorld(true);
+  const nearestTrunk = trunkFinder(trunkBases(root));
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((object) => {
+    if (
+      object instanceof THREE.Mesh &&
+      !Array.isArray(object.material) &&
+      WOODLAND_CARD.test(object.material.name) &&
+      object.geometry.index
+    )
+      meshes.push(object);
+  });
+  const trees = new Map<number, { mesh: number; card: number; center: THREE.Vector3; size: number }[]>();
+  const spans = meshes.map(cardSpans);
+  spans.forEach((cards, mesh) =>
+    cards.forEach(({ center, size }, card) => {
+      const [tree, distance] = nearestTrunk(center.x, center.z);
+      if (tree < 0 || distance >= 25) return;
+      const list = trees.get(tree) ?? [];
+      list.push({ mesh, card, center, size });
+      trees.set(tree, list);
+    }),
+  );
+  // Each tree's cards by x, to count the company near a card in a window of x.
+  type Card = { center: THREE.Vector3; size: number };
+  for (const cards of trees.values()) cards.sort((a, b) => a.center.x - b.center.x);
+  const crowded = (cards: Card[], at: number) => {
+    const card = cards[at];
+    const reach = STRAY_CARDS.reach * card.size;
+    let company = 0;
+    for (const step of [-1, 1])
+      for (let i = at + step; i >= 0 && i < cards.length; i += step) {
+        const other = cards[i];
+        if (Math.abs(other.center.x - card.center.x) >= reach) break;
+        if (other.center.distanceToSquared(card.center) < reach * reach && ++company >= STRAY_CARDS.company)
+          return true;
+      }
+    return false;
+  };
+  // Decided from the cards' first places, so the order of the moves does not matter.
+  const moves: { mesh: number; card: number; shift: THREE.Vector3 }[] = [];
+  const middle = new THREE.Vector3();
+  for (const cards of trees.values()) {
+    if (cards.length <= STRAY_CARDS.nearest) continue;
+    for (const [at, card] of cards.entries()) {
+      if (crowded(cards, at)) continue;
+      // The closest cards, kept in order in a short list.
+      const closest: { center: THREE.Vector3; distance: number }[] = [];
+      for (const other of cards) {
+        if (other === card) continue;
+        const distance = other.center.distanceToSquared(card.center);
+        if (closest.length === STRAY_CARDS.nearest && distance >= closest[closest.length - 1].distance) continue;
+        let i = Math.min(closest.length, STRAY_CARDS.nearest - 1);
+        while (i > 0 && closest[i - 1].distance > distance) i--;
+        closest.splice(i, 0, { center: other.center, distance });
+        closest.length = Math.min(closest.length, STRAY_CARDS.nearest);
+      }
+      middle.set(0, 0, 0);
+      for (const { center } of closest) middle.add(center);
+      middle.multiplyScalar(1 / STRAY_CARDS.nearest);
+      const away = card.center.distanceTo(middle);
+      const keep = STRAY_CARDS.keep * card.size;
+      if (away <= keep) continue;
+      const shift = middle
+        .clone()
+        .sub(card.center)
+        .multiplyScalar(1 - keep / away);
+      moves.push({ mesh: card.mesh, card: card.card, shift });
+    }
+  }
+  const inverse = new THREE.Matrix4();
+  const point = new THREE.Vector3();
+  meshes.forEach((mesh, m) => {
+    const index = mesh.geometry.index!;
+    const position = mesh.geometry.attributes.position;
+    inverse.copy(mesh.matrixWorld).invert();
+    let moved = false;
+    for (const { card, shift } of moves.filter((move) => move.mesh === m)) {
+      const vertices = new Set<number>();
+      for (let k = card * 6; k < card * 6 + 6; k++) vertices.add(index.getX(k));
+      for (const vertex of vertices) {
+        point.fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld).add(shift).applyMatrix4(inverse);
+        position.setXYZ(vertex, point.x, point.y, point.z);
+      }
+      moved = true;
+    }
+    if (moved) {
+      position.needsUpdate = true;
+      mesh.geometry.computeBoundingBox();
+      mesh.geometry.computeBoundingSphere();
+    }
+  });
+  return moves.length;
+}
+
 // Cards keep the normal written for them; lit on both sides, three turns it to the viewer.
 // SUI_CROWN_NORMAL keeps it as written: outward from the crown on either side of the card.
 const NORMAL_BEGIN = 'vec3 nonPerturbedNormal = normal;';
