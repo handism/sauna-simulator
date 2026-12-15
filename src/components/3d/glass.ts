@@ -76,11 +76,9 @@ ${sourcesGlsl(
 
 // The ladle pail's water (refine_loyly_props.py) was exported as a 38% opaque dark film: from the
 // bench it read as a grey haze over an empty pail, with no waterline and nothing reflected in it.
-// Drawn the same way it is one surface, not a slab: T = (1 − F) t and R = F. Not in the source: t
-// darkens the pail's inside under the water (its depth against the cedar), so the waterline shows.
-// At 0.48 of the cedar it still read as a flat brown disc: a deeper, neutral 0.3 and a smoother
-// surface (0.06) make it a dark pool with the room's light in it. A neutral tint still passed the
-// cedar's red, a saturated maroon read as coffee: a cooler tint leaves a dark, near-neutral brown.
+// Drawn the same way it is one surface, not a slab: T = (1 − F) t and R = F, with its depth and its
+// reflection as PAIL_WATER. One tint at 0.48 of the cedar read as a flat brown disc, a neutral 0.3
+// as coffee, and 0.17–0.27 as black: no single tint reads as water.
 
 /**
  * Not in the source: the sauna's panes mist. By day the room's glass was all but invisible, the deck
@@ -123,8 +121,49 @@ export const GLASS: Record<
   'Low iron architectural glass': { ior: 1.45, tint: [0.87, 0.96, 0.95], mist: true },
   'V11 | timer clear glass': { ior: 1.46, tint: [0.9, 0.97, 1] },
   'V2 | condensed clear droplets': { ior: 1.333, tint: [0.94, 0.98, 1] },
-  'Loyly | recessed pail water': { ior: 1.333, tint: [0.17, 0.22, 0.27], surface: true, roughness: 0.06 },
+  'Loyly | recessed pail water': { ior: 1.333, tint: [0.78, 0.8, 0.8], surface: true, roughness: 0.06 },
 };
+
+/**
+ * Not in the source: the pail's water shows its depth and what it mirrors. One dark tint for the
+ * whole surface (0.17, 0.22, 0.27 until 2026-12-15) left a flat black disc in the sauna's view: the
+ * browser lights the pail's inside as brightly at the bottom as at the rim (no occlusion in the
+ * probes or the room's lights), so only a tint could darken it, and evenly. Now the view refracted at
+ * the flat surface runs to the inner wall (a cone through the staves' inner edge, `wall`,
+ * refine_loyly_props.py) or the bottom, and the water takes `absorb` (per m) along that run: the far
+ * wall shows through shallow, the bottom deep. The reflection (R = F, about 2.5% from the bench)
+ * meets the pail's own inner wall below the `rim` (staves of `wood` albedo lit by the room's probe),
+ * or leaves the room by its panes (the courtyard's probe through `pane` of the light), or else the
+ * room as before: a wood band by the far wall, a sharp line of the rim, the window's grey sheen.
+ * glTF axes; the source's centre and heights.
+ */
+export const PAIL_WATER = {
+  center: [-2.1, -1.74] as const,
+  surface: 0.355,
+  bottom: 0.14,
+  wall: { radius: 0.164, at: 0.139, slope: (0.199 - 0.164) / (0.443 - 0.139) },
+  absorb: [3.8, 3.6, 3.4] as const,
+  pane: 0.85,
+  rim: 0.443,
+  wood: [0.32, 0.17, 0.08] as const,
+};
+
+/** The run (m) of the refracted view from a point of the pail's surface to its wall or bottom. */
+export function pailRun(point: readonly [number, number], direction: readonly [number, number, number]): number {
+  const [dx, dy, dz] = direction;
+  if (dy >= 0) return 0;
+  const bottom = (PAIL_WATER.surface - PAIL_WATER.bottom) / -dy;
+  const qx = point[0] - PAIL_WATER.center[0];
+  const qz = point[1] - PAIL_WATER.center[1];
+  const a = PAIL_WATER.wall.radius + PAIL_WATER.wall.slope * (PAIL_WATER.surface - PAIL_WATER.wall.at);
+  const b = PAIL_WATER.wall.slope * dy;
+  const A = dx * dx + dz * dz - b * b;
+  const B = qx * dx + qz * dz - a * b;
+  const C = qx * qx + qz * qz - a * a;
+  if (A <= 1e-6 || C >= 0) return C >= 0 ? 0 : bottom;
+  const wall = (-B + Math.sqrt(Math.max(B * B - A * C, 0))) / A;
+  return Math.min(bottom, wall);
+}
 
 /** Unpolarized Fresnel reflectance of a dielectric interface (suiFresnel in the shader). */
 export function fresnel(cosine: number, eta: number): number {
@@ -144,6 +183,53 @@ export function slab(cosine: number, optics: (typeof GLASS)[string]) {
 }
 
 const vec3 = (v: THREE.Vector3) => `vec3( ${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)} )`;
+
+const PAIL_GLSL = /* glsl */ `
+// The pail's refracted view run to its wall or bottom (pailRun).
+float suiPailRun( const in vec3 P, const in vec3 D ) {
+	if ( D.y >= 0.0 ) return 0.0;
+	float bottom = ${(PAIL_WATER.surface - PAIL_WATER.bottom).toFixed(4)} / - D.y;
+	vec2 q = P.xz - vec2( ${PAIL_WATER.center[0].toFixed(4)}, ${PAIL_WATER.center[1].toFixed(4)} );
+	float a = ${(PAIL_WATER.wall.radius + PAIL_WATER.wall.slope * (PAIL_WATER.surface - PAIL_WATER.wall.at)).toFixed(5)};
+	float b = ${PAIL_WATER.wall.slope.toFixed(5)} * D.y;
+	float A = dot( D.xz, D.xz ) - b * b;
+	float B = dot( q, D.xz ) - a * b;
+	float C = dot( q, q ) - a * a;
+	if ( C >= 0.0 ) return 0.0;
+	if ( A <= 1e-6 ) return bottom;
+	return min( bottom, ( - B + sqrt( max( B * B - A * C, 0.0 ) ) ) / A );
+}
+// The garden through the room's panes, where the pail's reflected view leaves the room by them
+// (−1 where it meets the room's own boards): the courtyard's probe beyond the pane, through the
+// pane's share (PAIL_WATER.pane). The room's probe holds the window only as a broad glow.
+#ifdef SUI_REFLECTION
+vec3 suiPailWindow( const in vec3 P, const in vec3 R ) {
+	vec3 bound = mix( ${vec3(INTERIOR_BOX.min)}, ${vec3(INTERIOR_BOX.max)}, step( 0.0, R ) );
+	vec3 t = ( bound - P ) / mix( vec3( 1e-6 ), R, step( 1e-6, abs( R ) ) );
+	float hit = min( t.x, min( t.y, t.z ) );
+	if ( hit == t.y || ( hit == t.x ? R.x < 0.0 : R.z < 0.0 ) ) return vec3( - 1.0 );
+	vec3 H = P + R * ( hit + 0.05 );
+	return ${PAIL_WATER.pane.toFixed(3)} * suiReflection( H, R, R, suiRoughness, false, false );
+}
+// The pail's own inner wall above the water, where the reflected view meets it below the rim
+// (alpha 0 where it clears the rim): the staves lit by the room's probe, of the albedo PAIL_WATER.wood.
+vec4 suiPailWall( const in vec3 P, const in vec3 R ) {
+	vec2 q = P.xz - vec2( ${PAIL_WATER.center[0].toFixed(4)}, ${PAIL_WATER.center[1].toFixed(4)} );
+	float a = ${(PAIL_WATER.wall.radius + PAIL_WATER.wall.slope * (PAIL_WATER.surface - PAIL_WATER.wall.at)).toFixed(5)};
+	float b = ${PAIL_WATER.wall.slope.toFixed(5)} * R.y;
+	float A = dot( R.xz, R.xz ) - b * b;
+	float B = dot( q, R.xz ) - a * b;
+	float C = dot( q, q ) - a * a;
+	if ( A <= 1e-6 || C >= 0.0 ) return vec4( 0.0 );
+	float t = ( - B + sqrt( max( B * B - A * C, 0.0 ) ) ) / A;
+	vec3 H = P + R * t;
+	if ( H.y > ${PAIL_WATER.rim.toFixed(4)} ) return vec4( 0.0 );
+	vec2 side = normalize( H.xz - vec2( ${PAIL_WATER.center[0].toFixed(4)}, ${PAIL_WATER.center[1].toFixed(4)} ) );
+	vec3 inward = vec3( - side.x, 0.0, - side.y );
+	return vec4( vec3( ${PAIL_WATER.wood.map((v) => v.toFixed(3)).join(', ')} ) * RECIPROCAL_PI * suiIrradiance( H + inward * 0.02, inward, true, false ), 1.0 );
+}
+#endif
+`;
 
 /**
  * Not in the source's shortcut, as drawn only: the boards of the room as seen in the glass, their
@@ -227,6 +313,7 @@ uniform float suiGlassLightsOn;
 uniform float suiMistOn;
 ${ROOM_GLOW}
 ${GLASS_LIGHTS_GLSL}
+${PAIL_GLSL}
 varying vec3 vWorldPosition;
 varying vec3 vWorldNormal;
 #ifdef SUI_REFLECTION
@@ -290,6 +377,8 @@ void main() {
 	N = dot( N, V ) < 0.0 ? - N : N;
 	float F = suiFresnel( max( dot( N, V ), 1e-4 ), ior );
 	vec3 through = suiSurface > 0.5 ? ( 1.0 - F ) * tint : ( 1.0 - F ) * ( 1.0 - F ) * tint / ( 1.0 - F * F * tint );
+	if ( suiSurface > 0.5 )
+		through *= exp( - vec3( ${PAIL_WATER.absorb.map((v) => v.toFixed(3)).join(', ')} ) * suiPailRun( vWorldPosition, refract( - V, N, 1.0 / ior ) ) );
 	vec3 reflectance = suiSurface > 0.5 ? vec3( F ) : F + F * through;
 	float mist = suiMist( vWorldPosition );
 	#ifdef SUI_GLASS_TRANSMISSION
@@ -299,7 +388,11 @@ void main() {
 		vec3 P = vWorldPosition + N * 0.02;
 		bool interior = all( greaterThanEqual( P, ${vec3(INTERIOR_BOX.min)} ) ) && all( lessThanEqual( P, ${vec3(INTERIOR_BOX.max)} ) );
 		vec3 radiance = suiReflection( P, N, reflect( - V, N ), suiRoughness, interior, false );
-		if ( interior ) radiance += suiRoomGlow( P, reflect( - V, N ) );
+		vec4 wall = suiSurface > 0.5 ? suiPailWall( vWorldPosition, reflect( - V, N ) ) : vec4( 0.0 );
+		vec3 window = suiSurface > 0.5 && interior ? suiPailWindow( P, reflect( - V, N ) ) : vec3( - 1.0 );
+		if ( wall.a > 0.5 ) radiance = wall.rgb;
+		else if ( window.x >= 0.0 ) radiance = window;
+		else if ( interior ) radiance += suiRoomGlow( P, reflect( - V, N ) );
 		else radiance += ${GLASS_LIGHT_VIEW.toFixed(3)} * suiGlassLightsOn * suiGlassLights( P, reflect( - V, N ) );
 		vec3 color = radiance * reflectance;
 		if ( mist > 0.0 ) {
