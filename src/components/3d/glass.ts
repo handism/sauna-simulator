@@ -108,6 +108,8 @@ export const GLASS_MIST = {
   runShare: 0.55,
   runStart: 0.35,
   runClear: 0.6,
+  roomLight: 0.3,
+  lampSpacing: 1.5,
 };
 
 /**
@@ -242,16 +244,31 @@ export const ROOM_BOARDS = { wall: 0.095, floor: 0.145, shade: 0.16, groove: 0.5
 // The room lights' direct light reflected toward the camera from where the view R from P (inside
 // the room box) meets the box: no light on the glass sides (+x and +z).
 const ROOM_GLOW = (() => {
-  const lights = interiorPointSources()
-    .map(
-      ({ position, emit, intensity }) => `
+  const lamps = (spacing?: number) =>
+    interiorPointSources(spacing)
+      .map(
+        ({ position, emit, intensity }) => `
 	d = H - ${vec3(position)};
 	r2 = dot( d, d ) + 0.15;
 	d = normalize( d );
 	E += ${vec3(new THREE.Vector3(intensity.r, intensity.g, intensity.b))} * max( dot( d, ${vec3(emit)} ), 0.0 ) * max( - dot( d, Nh ), 0.0 ) / r2;`,
-    )
-    .join('');
+      )
+      .join('');
   return /* glsl */ `
+// Irradiance from the room's six lights (as point sources) at H, on a face of normal Nh.
+vec3 suiRoomLamps( const in vec3 H, const in vec3 Nh ) {
+	vec3 E = vec3( 0.0 );
+	vec3 d;
+	float r2;${lamps()}
+	return E;
+}
+// The same with fewer, coarser points (GLASS_MIST.lampSpacing), for the panes' soft mist.
+vec3 suiMistLamps( const in vec3 H, const in vec3 Nh ) {
+	vec3 E = vec3( 0.0 );
+	vec3 d;
+	float r2;${lamps(GLASS_MIST.lampSpacing)}
+	return E;
+}
 vec3 suiRoomGlow( const in vec3 P, const in vec3 R ) {
 	vec3 bound = mix( ${vec3(INTERIOR_BOX.min)}, ${vec3(INTERIOR_BOX.max)}, step( 0.0, R ) );
 	vec3 t = ( bound - P ) / mix( vec3( 1e-6 ), R, step( 1e-6, abs( R ) ) );
@@ -259,9 +276,7 @@ vec3 suiRoomGlow( const in vec3 P, const in vec3 R ) {
 	vec3 Nh = t.x == hit ? vec3( - sign( R.x ), 0.0, 0.0 ) : t.y == hit ? vec3( 0.0, - sign( R.y ), 0.0 ) : vec3( 0.0, 0.0, - sign( R.z ) );
 	if ( Nh.x < 0.0 || Nh.z < 0.0 ) return vec3( 0.0 );
 	vec3 H = P + R * hit;
-	vec3 E = vec3( 0.0 );
-	vec3 d;
-	float r2;${lights}
+	vec3 E = suiRoomLamps( H, Nh );
 	// The boards across the face hit: each its own shade, a dark groove between them that fades to
 	// its mean once finer than a pixel.
 	float width = Nh.y != 0.0 ? ${ROOM_BOARDS.floor.toFixed(3)} : ${ROOM_BOARDS.wall.toFixed(3)};
@@ -397,7 +412,11 @@ void main() {
 		vec3 color = radiance * reflectance;
 		if ( mist > 0.0 ) {
 			// The film glows with the light on both faces of the pane.
-			color = color * ( 1.0 - mist ) + mist * ${GLASS_MIST.albedo.toFixed(3)} * 0.5 * RECIPROCAL_PI * vSuiMistLight;
+			// The room's lights, which the probes leave out, on the face toward the room (per pixel: the
+			// panes' few vertices would smear the lights' falloff).
+			vec3 inward = dot( N, ${vec3(INTERIOR_BOX.getCenter(new THREE.Vector3()))} - vWorldPosition ) > 0.0 ? N : - N;
+			vec3 room = ${GLASS_MIST.roomLight.toFixed(3)} * suiMistLamps( vWorldPosition + inward * 0.02, inward );
+			color = color * ( 1.0 - mist ) + mist * ${GLASS_MIST.albedo.toFixed(3)} * 0.5 * RECIPROCAL_PI * ( vSuiMistLight + room );
 		}
 		gl_FragColor = vec4( color, 1.0 );
 		#include <tonemapping_fragment>

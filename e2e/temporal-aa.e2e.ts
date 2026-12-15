@@ -40,7 +40,9 @@ async function enter(page: Page, query: string, quality: 'standard' | 'high' = '
   await page.goto(`?sound=off&quality&view=3d&frameRate=full&resolution=fixed${query}`);
   await page.getByRole('button', { name: '入室する', exact: true }).click();
   const scene = page.locator('.sauna-3d-canvas');
-  await expect(scene).toHaveAttribute('data-garden', 'ready', { timeout: 30_000 });
+  // The second page loads while the first renders under the regression's tracing, which holds back
+  // its shader compiles (e2e/CLAUDE.md): about 26 s to the garden, near the old 30 s wait.
+  await expect(scene).toHaveAttribute('data-garden', 'ready', { timeout: 60_000 });
   await chooseSceneSetting(page, '3Dの画質', quality);
   await chooseSceneSetting(page, '3Dの時間帯', 'day');
   await expect(scene).toHaveAttribute('data-lighting', 'day');
