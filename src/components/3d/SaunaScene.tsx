@@ -46,6 +46,7 @@ import { applyGlass } from './glass';
 import { INTERIOR_BOX } from './interiorLights';
 import { addSideImages, applyRefraction, SIDE_IMAGE_LAYER } from './refraction';
 import { applyCaustics, causticLight } from './caustics';
+import { applyWaterline } from './waterline';
 import { applyPoolTiles } from './poolTiles';
 import { applyWaterBottom } from './waterBottom';
 import { createHdrOutput, createRenderer, type RenderStats } from './hdrOutput';
@@ -453,6 +454,7 @@ export default function SaunaScene({
           count('refractionTriangles', refraction.triangles);
           count('causticMaterials', applyCaustics(root, caustics));
           count('poolTileMaterials', applyPoolTiles(root));
+          count('waterlineMaterials', applyWaterline(root, definition.water.center[1]));
           count('glassMeshes', applyGlass(root, lighting.irradiance));
           count('irradianceMaterials', applyIrradiance(root, lighting.irradiance));
           count('deckIrradianceMaterials', deckLight.apply(root));
