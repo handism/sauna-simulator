@@ -16,6 +16,13 @@ import { AIR_GLSL } from './aerialPerspective';
 // their leaves and their coverage, lit here by the scene's fixed sun; not seasonally rebaked.
 
 export const FAR_FOREST_RADIUS = 54;
+/**
+ * Not in the source: the share of the sun's forward glow in the air (aerialPerspective.ts) added over
+ * the far forest. At its full path (about 0.33 at 54 m) the glow toward the sun outshone the dark
+ * crowns (lit at 0.45): the conifers stood as smooth pale grey towers, rock spires rather than trees,
+ * their baked leaves washed out. The forest stays lighter and bluer than the woodland in front.
+ */
+export const FAR_FOREST_GLOW = 0.2;
 const SEGMENTS = 1440;
 /** Ground under the band (the terrain lies about 2m up out there) and the understory's top. */
 const BASE = -4;
@@ -541,10 +548,10 @@ export function createFarForest(hazeColor: { value: THREE.Color }, airGlow: { va
         float haze = suiAirAmount(vGardenAir);
         // SUI_FAR_AIR_CONTROL
         haze += mix(0.04, 0.14, vGardenDepth) * (1.0 - smoothstep(0.0, 9.0, vGardenPosition.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze) + suiAirGlowLight(gardenAirGlow, vGardenRay);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze) + suiAirGlowLight(gardenAirGlow, vGardenRay) * ${FAR_FOREST_GLOW.toFixed(2)};`,
       );
   };
-  material.customProgramCacheKey = () => 'garden-far-forest-v17';
+  material.customProgramCacheKey = () => 'garden-far-forest-v18';
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = material.name;
   const tint = new THREE.Color();

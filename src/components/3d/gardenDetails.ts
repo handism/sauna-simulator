@@ -13,7 +13,7 @@ import {
   tuckGrassBehindBoulders,
   type Contact,
 } from './gardenGrounding';
-import { RIDGE_RELIEF_GLSL, RIDGE_SEGMENTS, ridgeTreeline } from './gardenRidge';
+import { RIDGE_GLOW, RIDGE_RELIEF_GLSL, RIDGE_SEGMENTS, ridgeTreeline } from './gardenRidge';
 import type { Season } from './season';
 import { AIR_GLSL } from './aerialPerspective';
 import { LEAF_TRANSMIT_DEFINE } from './foliage';
@@ -426,7 +426,7 @@ export function addGardenDetails(root: THREE.Object3D) {
           diffuseColor.rgb *= gardenRidgeShade( gardenRidgeWorld, gardenRidgeSun );
           float valleyMist = 1.0 - smoothstep(-3.0, ${(12 + layer * 4).toFixed(1)}, gardenRidgeHeight);
           float haze = ${(0.24 + layer * 0.19).toFixed(2)} + valleyMist * 0.25;
-          diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze) + suiAirGlowLight(gardenAirGlow, ( viewMatrix * vec4( gardenRidgeWorld, 1.0 ) ).xyz);`,
+          diffuseColor.rgb = mix(diffuseColor.rgb, gardenHazeColor, haze) + suiAirGlowLight(gardenAirGlow, ( viewMatrix * vec4( gardenRidgeWorld, 1.0 ) ).xyz) * ${RIDGE_GLOW.toFixed(2)};`,
         );
     };
     mat.customProgramCacheKey = () => `garden-ridge-haze-${layer}-glow`;
