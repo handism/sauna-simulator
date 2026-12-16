@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SMALL_LEAF, shapeCanopyLeaves } from './canopyLeafShape';
 import { shapeFernLeaflets } from './fernShape';
+import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
 import { applySurfaceDetails, surfaceDetailOf, type SurfaceDetail } from './surfaceDetails';
 import { broadenWoodlandCards } from './woodlandCrowns';
@@ -52,11 +53,76 @@ export const CONCEALED_LED_GLOW = 0.1;
 
 /**
  * The ferns' noise ramp (not in the source): darker and greener. At 0.85 of the source's grey-green
- * the fronds, thin leaflets over the meadow of nearly their color, read as pale translucent ghosts.
+ * the fronds, thin leaflets over the meadow of nearly their color, read as pale translucent ghosts;
+ * at 0.62/0.8/0.5, a purer, more saturated green than the meadow, as flat cut-out cards.
  */
-export const FERN_TINT = [0.62, 0.8, 0.5] as const;
+export const FERN_TINT = [0.66, 0.66, 0.5] as const;
 
 const PLUNGE_SIDE = 'V10 | submerged light / V9 | quiet honed stone / V2 | mineral c';
+const COPING = 'V9 | quiet honed stone / V2 | wet and dry basalt / water splash';
+/**
+ * The stepping-stone path from the deck into the garden (z 4.3–9.8 m, about 1×0.5×0.18 m slabs
+ * sunk to 5 cm above the moss) shares the honed stone of the plunge's rim. Not in the source: on
+ * their own they had none of the other garden stones' speckle, moss or contact shade, and read as
+ * smooth grey boards laid on the grass. Past this z and below this height.
+ */
+export const STEPPING_STONES = { beyond: 4, below: 0.2 };
+
+/**
+ * Moves the rim stone's triangles of the stepping-stone path (STEPPING_STONES) to a copy of the
+ * material, before prepareModel, which gives it the mossy garden stone's surface detail
+ * (`suiSteppingStone`); gardenGrounding.ts sinks them and lays their contact shades. Other
+ * attributes stay shared.
+ * Returns the triangles moved.
+ */
+export function exposeSteppingStones(root: THREE.Object3D): number {
+  root.updateMatrixWorld(true);
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((object) => {
+    if (
+      object instanceof THREE.Mesh &&
+      object.material instanceof THREE.MeshStandardMaterial &&
+      object.material.name === COPING &&
+      !object.material.userData.suiSteppingStone
+    )
+      meshes.push(object);
+  });
+  const point = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  let triangles = 0;
+  for (const mesh of meshes) {
+    const source = mesh.geometry;
+    const index = source.index;
+    if (!index) continue;
+    const position = source.getAttribute('position');
+    const kept: number[] = [],
+      path: number[] = [];
+    for (let i = 0; i < index.count; i += 3) {
+      const vertices = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+      point.set(0, 0, 0);
+      for (const v of vertices) point.add(corner.fromBufferAttribute(position, v).applyMatrix4(mesh.matrixWorld));
+      point.divideScalar(3);
+      (point.z > STEPPING_STONES.beyond && point.y < STEPPING_STONES.below ? path : kept).push(...vertices);
+    }
+    if (!path.length) continue;
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
+    // Its own positions: gardenGrounding.ts sinks the slabs once the garden arrives.
+    geometry.setAttribute('position', source.attributes.position.clone());
+    geometry.setIndex(path);
+    source.setIndex(kept);
+    const material = (mesh.material as THREE.MeshStandardMaterial).clone();
+    material.userData.suiSteppingStone = true;
+    const stones = new THREE.Mesh(geometry, material);
+    stones.name = STEPPING_STONE_MESH;
+    stones.castShadow = mesh.castShadow;
+    stones.receiveShadow = mesh.receiveShadow;
+    mesh.add(stones);
+    triangles += path.length / 3;
+  }
+  return triangles;
+}
+
 /**
  * The plunge's outer sides share the stone of its walls under water, whose source mixes 64% of a
  * flat dark color over the basalt image for the submerged look. Out of the water (from the sauna
@@ -199,7 +265,11 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
         );
       }
       // The plunge's outer sides take the speckle and grain of the other dry stone.
-      const detail = material.userData.suiPlungeOuter ? 'stone' : surfaceDetailOf(material.name);
+      // So do the stepping stones (exposeSteppingStones), with the garden stones' moss.
+      const detail =
+        material.userData.suiPlungeOuter || material.userData.suiSteppingStone
+          ? 'stone'
+          : surfaceDetailOf(material.name);
       if (detail && material instanceof THREE.MeshStandardMaterial) surfaces.set(material, detail);
       const ramp = imageRampOf(material);
       if (ramp) imageRamps.set(material as THREE.MeshStandardMaterial, ramp);

@@ -56,6 +56,53 @@ function connectedPieces(mesh: THREE.Mesh) {
   return { world, pieces: [...pieces.values()] };
 }
 
+/** The stepping-stone path split from the plunge rim's stone (modelMaterials.ts exposeSteppingStones). */
+export const STEPPING_STONE_MESH = 'Garden stepping stones';
+
+/**
+ * Not in the source: the stepping stones' tops stood 5–13cm over the moss at their middles, lit
+ * sides and all, and read as boards laid on the grass. Each slab is lowered to `rise` over the
+ * terrain at its middle, by at most `most`; one standing higher than `skip` (the first step down
+ * from the plinth) stays. Their contact shade is `shade` (margin m, depth): the other slabs' 0.3m
+ * at 0.6 was a dark trench round a flush stone.
+ */
+export const STEPPING_SINK = { rise: 0.025, most: 0.11, skip: 0.15, shade: [0.12, 0.3] as const };
+
+/**
+ * Lowers the stepping stones (STEPPING_STONE_MESH, whose positions are its own) into the terrain
+ * by STEPPING_SINK. Run before the contact shades and the grass. Returns the slabs lowered.
+ */
+export function sinkSteppingStones(root: THREE.Object3D, ground: (x: number, z: number) => number | undefined) {
+  let sunk = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object.name !== STEPPING_STONE_MESH) return;
+    const { world, pieces } = connectedPieces(object);
+    const position = object.geometry.attributes.position;
+    const toLocal = object.matrixWorld.clone().invert();
+    const p = new THREE.Vector3();
+    for (const { vertices, box } of pieces) {
+      const y = ground((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2);
+      if (y === undefined) continue;
+      const above = box.max.y - y;
+      if (above > STEPPING_SINK.skip) continue;
+      const drop = Math.min(STEPPING_SINK.most, above - STEPPING_SINK.rise);
+      if (drop <= 0) continue;
+      for (const i of vertices) {
+        p.fromArray(world, i * 3);
+        p.y -= drop;
+        position.setXYZ(i, ...p.applyMatrix4(toLocal).toArray());
+      }
+      sunk++;
+    }
+    if (!sunk) return;
+    position.needsUpdate = true;
+    object.geometry.computeBoundingBox();
+    object.geometry.computeBoundingSphere();
+  });
+  return sunk;
+}
+
 /**
  * The source model's stones on the ground (the terrace plinth, the stepping-stone row and boulders),
  * as contact shades in world space: one per connected piece of the merged stone mesh whose base meets
@@ -71,11 +118,17 @@ export function restingStones(root: THREE.Object3D, ground: (x: number, z: numbe
     if (
       object instanceof THREE.Mesh &&
       !Array.isArray(object.material) &&
-      /mineral charcoal stone/i.test(object.material.name)
+      (/mineral charcoal stone/i.test(object.material.name) || object.name === STEPPING_STONE_MESH)
     )
       meshes.push(object);
   });
-  for (const mesh of meshes) for (const { box } of connectedPieces(mesh).pieces) pieces.push(box);
+  // The stepping stones lie flush with the moss (sinkSteppingStones): a narrower, lighter shade.
+  const flush = new Set<THREE.Box3>();
+  for (const mesh of meshes)
+    for (const { box } of connectedPieces(mesh).pieces) {
+      pieces.push(box);
+      if (mesh.name === STEPPING_STONE_MESH) flush.add(box);
+    }
   const size = new THREE.Vector3();
   const flat = (box: THREE.Box3) => (box.getSize(size), size.y < 0.35 * Math.min(size.x, size.z));
   const tops = pieces.filter(flat);
@@ -109,7 +162,8 @@ export function restingStones(root: THREE.Object3D, ground: (x: number, z: numbe
     // Slabs keep their rectangle up to the edge, with a softer, wider shade the higher they float;
     // rounded rocks get a smaller core and a wider fall-off.
     const gap = Math.max(0, box.min.y - y);
-    if (flat(box)) shades.push([x, z, hx, hz, 0.3 + gap * 0.6, 0.6, below]);
+    if (flush.has(box)) shades.push([x, z, hx, hz, STEPPING_SINK.shade[0], STEPPING_SINK.shade[1], below]);
+    else if (flat(box)) shades.push([x, z, hx, hz, 0.3 + gap * 0.6, 0.6, below]);
     else shades.push([x, z, hx * 0.55, hz * 0.55, Math.max(hx, hz) * 0.7, 0.55, below]);
   }
   return { shades, support, boulders: pieces.filter((box) => !flat(box)) };
