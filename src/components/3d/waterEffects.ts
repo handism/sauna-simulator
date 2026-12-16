@@ -165,6 +165,14 @@ export function rippleTaps() {
   return taps.map((tap) => ({ ...tap, w: tap.w / total }));
 }
 
+/**
+ * Not in the source: how far (m) the drawn surface reaches past the coping's inner faces on every
+ * side. The walls below the coping stand 1.5 cm further out, and through that strip between the
+ * surface's edge and the wall nothing reflected: the water met the walls along a hard black line.
+ * The surface runs 2 mm into the walls, which hide it by depth.
+ */
+export const WATER_WALL_GAP = 0.017;
+
 // A bounded surface avoids rings crossing the pool coping. No fluid simulation.
 // `probes` are the shared probe uniforms (reflection.ts), filled before the first frame; `mirror`
 // is the planar reflection (planarReflection.ts), used while it holds this frame's image.
@@ -246,7 +254,11 @@ ${rippleTaps()
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const surface = new THREE.Mesh(new THREE.PlaneGeometry(...definition.size), water);
+  // WATER_WALL_GAP: out to the walls below the coping, and a little into them.
+  const surface = new THREE.Mesh(
+    new THREE.PlaneGeometry(width + 2 * WATER_WALL_GAP, depth + 2 * WATER_WALL_GAP),
+    water,
+  );
   surface.rotation.x = -Math.PI / 2;
   surface.position.fromArray(definition.center);
   surface.updateMatrixWorld();
