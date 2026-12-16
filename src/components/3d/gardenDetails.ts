@@ -6,7 +6,13 @@ import { gardenBloomGeometry } from './gardenBloom';
 import { createGardenStream, streamSection } from './gardenStream';
 import { createButterflies } from './butterflies';
 import { createDownwardRay } from './downwardRay';
-import { restingStones, settleTerraceProps, tuckGrassBehindBoulders, type Contact } from './gardenGrounding';
+import {
+  restingStones,
+  settleTerraceProps,
+  sinkSteppingStones,
+  tuckGrassBehindBoulders,
+  type Contact,
+} from './gardenGrounding';
 import { RIDGE_RELIEF_GLSL, RIDGE_SEGMENTS, ridgeTreeline } from './gardenRidge';
 import type { Season } from './season';
 import { AIR_GLSL } from './aerialPerspective';
@@ -68,6 +74,7 @@ export function addGardenDetails(root: THREE.Object3D) {
   if (!terrain.length)
     return {
       tuckedGrass: 0,
+      sunkSteppingStones: 0,
       settledProps: 0,
       meadowBlades: 0,
       meadowTufts: 0,
@@ -83,6 +90,7 @@ export function addGardenDetails(root: THREE.Object3D) {
   // for about four seconds after entering).
   const ground = createDownwardRay(terrain, 25);
   const floor = (x: number, z: number) => ground(x, z) ?? 0;
+  const sunkSteppingStones = sinkSteppingStones(root, ground);
   const resting = restingStones(root, ground);
   const terrace = settleTerraceProps(root);
   // Walls and other solid parts near the grass's boulders, as world-space triangles within 1.5m of
@@ -706,6 +714,7 @@ export function addGardenDetails(root: THREE.Object3D) {
     group,
     /** The source's grass clumps moved out of their boulders (tuckGrassBehindBoulders). */
     tuckedGrass,
+    sunkSteppingStones,
     /** Sandal soles and lounger legs set down onto the terrace (settleTerraceProps). */
     settledProps: terrace.settled,
     /** Short blades on the meadow (meadowGrass.ts). */

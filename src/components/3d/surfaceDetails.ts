@@ -552,11 +552,14 @@ export function patchSurfaceDetailShader(
     .replace(NORMAL, `${NORMAL}\n${BUMP}`);
 }
 
-/** The stone materials that grow moss outdoors (not the pale pavers or the plunge's rim). */
+/**
+ * The stone materials that grow moss outdoors (not the pale pavers or the plunge's rim), and the
+ * stepping stones split from the rim's stone (`suiSteppingStone`, modelMaterials.ts).
+ */
 export const MOSSY_STONE = /charcoal stone$/;
 
 export function applySurfaceDetails(material: THREE.MeshStandardMaterial, kind: SurfaceDetail) {
-  if (kind === 'stone' && MOSSY_STONE.test(material.name))
+  if (kind === 'stone' && (MOSSY_STONE.test(material.name) || material.userData.suiSteppingStone))
     material.defines = { ...material.defines, SUI_STONE_MOSS: '' };
   const previous = material.onBeforeCompile;
   const previousKey = material.customProgramCacheKey;

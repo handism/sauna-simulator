@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addGardenDetails, rockGeometry } from './gardenDetails';
-import { SANDAL_STRAP, settleTerraceProps, soleFrame, tuckGrassBehindBoulders } from './gardenGrounding';
+import {
+  SANDAL_STRAP,
+  STEPPING_SINK,
+  STEPPING_STONE_MESH,
+  restingStones,
+  settleTerraceProps,
+  sinkSteppingStones,
+  soleFrame,
+  tuckGrassBehindBoulders,
+} from './gardenGrounding';
 import { FOOTLIGHT_DIRECTION, FOOTLIGHTS } from './lighting';
 import { disposeTree, prepareModel } from './modelMaterials';
 
@@ -455,5 +464,33 @@ describe('garden accents', () => {
       ),
     ).toBe(0);
     expect(boxed.position.getX(0)).toBe(7);
+  });
+});
+
+describe('stepping stones', () => {
+  it('sinks each slab to just over the terrain and lays a light, narrow shade round it', () => {
+    const root = new THREE.Group();
+    // A low slab (8cm over the ground at y 0), a high step (20cm) and a slab already flush.
+    const slab = (x: number, top: number) => new THREE.BoxGeometry(1, 0.18, 0.5).translate(x, top - 0.09, 5);
+    const stones = new THREE.Mesh(
+      mergeGeometries([slab(0, 0.08), slab(3, 0.2), slab(6, 0.02)]),
+      new THREE.MeshStandardMaterial(),
+    );
+    stones.name = STEPPING_STONE_MESH;
+    root.add(stones);
+    expect(sinkSteppingStones(root, () => 0)).toBe(1);
+    stones.geometry.computeBoundingBox();
+    const tops = [0, 3, 6].map((x) => {
+      const position = stones.geometry.attributes.position;
+      let top = -Infinity;
+      for (let i = 0; i < position.count; i++)
+        if (Math.abs(position.getX(i) - x) < 0.6) top = Math.max(top, position.getY(i));
+      return top;
+    });
+    expect(tops[0]).toBeCloseTo(STEPPING_SINK.rise, 6);
+    expect(tops[1]).toBeCloseTo(0.2, 6);
+    expect(tops[2]).toBeCloseTo(0.02, 6);
+    const flush = restingStones(root, () => 0).shades.find(([x]) => Math.abs(x) < 0.01)!;
+    expect(flush.slice(4, 6)).toEqual([...STEPPING_SINK.shade]);
   });
 });

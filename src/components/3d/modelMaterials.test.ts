@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { PLUNGE_OUTER_MIX, exposePlungeSides, prepareModel, disposeTree } from './modelMaterials';
+import {
+  PLUNGE_OUTER_MIX,
+  STEPPING_STONES,
+  exposePlungeSides,
+  exposeSteppingStones,
+  prepareModel,
+  disposeTree,
+} from './modelMaterials';
+import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { INTERIOR_BOX, WATER_BOX } from './interiorLights';
 
 describe('model shadows', () => {
@@ -92,6 +100,35 @@ describe('plunge outer sides', () => {
     expect(exposePlungeSides(root)).toBe(0);
     prepareModel(root);
     expect(sides.material.customProgramCacheKey()).toContain('surface-details-stone');
+    expect(material.customProgramCacheKey()).not.toContain('surface-details');
+    disposeTree(root);
+  });
+
+  it('splits the stepping-stone path from the rim stone into a mossy stone copy with its own positions', () => {
+    const root = new THREE.Group();
+    const geometry = new THREE.BufferGeometry();
+    const z = STEPPING_STONES.beyond;
+    // prettier-ignore
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 1, -1, 1, 1, -1, 0, 1, 0,
+      0, -0.1, z + 1, 1, -0.1, z + 1, 0, -0.1, z + 2,
+    ], 3));
+    geometry.setIndex([0, 1, 2, 3, 4, 5]);
+    const material = new THREE.MeshStandardMaterial({
+      name: 'V9 | quiet honed stone / V2 | wet and dry basalt / water splash',
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    root.add(mesh);
+    expect(exposeSteppingStones(root)).toBe(1);
+    expect(Array.from(geometry.index!.array)).toEqual([0, 1, 2]);
+    const path = mesh.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    expect(path.name).toBe(STEPPING_STONE_MESH);
+    expect(Array.from(path.geometry.index!.array)).toEqual([3, 4, 5]);
+    expect(path.geometry.getAttribute('position')).not.toBe(geometry.getAttribute('position'));
+    expect(exposeSteppingStones(root)).toBe(0);
+    prepareModel(root);
+    expect(path.material.customProgramCacheKey()).toContain('surface-details-stone');
+    expect(path.material.defines).toHaveProperty('SUI_STONE_MOSS');
     expect(material.customProgramCacheKey()).not.toContain('surface-details');
     disposeTree(root);
   });
