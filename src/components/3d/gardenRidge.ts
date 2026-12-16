@@ -8,6 +8,12 @@
  */
 export const RIDGE_SEGMENTS = 1440;
 /**
+ * Not in the source: the share of the sun's forward glow (aerialPerspective.ts) added over the
+ * ridges, with the far forest's (farForest.ts FAR_FOREST_GLOW) cut further in front of them: at the
+ * full glow the ridges toward the sun were a pale sheet barely darker than the sky.
+ */
+export const RIDGE_GLOW = 0.6;
+/**
  * The treeline along a ridge's crest: its crowns' spacing (m) and greatest height (m), the share of
  * crown cells with a spire standing out, and the spires' height over the canopy's.
  */

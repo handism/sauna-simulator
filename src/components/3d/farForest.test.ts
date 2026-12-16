@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FAR_FOREST_RADIUS, createFarForest, crownHeight, farForestCrowns } from './farForest';
+import { FAR_FOREST_GLOW, FAR_FOREST_RADIUS, createFarForest, crownHeight, farForestCrowns } from './farForest';
+import { RIDGE_GLOW } from './gardenRidge';
 
 describe('far forest', () => {
   it('rings the woodland with the same crowns on every load, about a third evergreen', () => {
@@ -194,6 +195,12 @@ describe('far forest', () => {
     forest.update('summer', new THREE.Color(1, 1, 1), 0.25);
     expect(shader.uniforms.gardenSun.value).toBe(0.25);
     expect(shader.fragmentShader.match(/mix\(0\.3, max\(0\.0, dot\(gardenNormal/g)?.length).toBe(2);
+    // Only a share of the sun's glow in the air, less than over the ridges behind.
+    expect(shader.fragmentShader).toContain(
+      `suiAirGlowLight(gardenAirGlow, vGardenRay) * ${FAR_FOREST_GLOW.toFixed(2)};`,
+    );
+    expect(FAR_FOREST_GLOW).toBeLessThan(RIDGE_GLOW);
+    expect(RIDGE_GLOW).toBeLessThan(1);
     forest.mesh.geometry.dispose();
     material.dispose();
   });
