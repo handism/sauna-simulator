@@ -87,11 +87,13 @@ ${sourcesGlsl(
  * condensation: `haze` everywhere, rising by `low` toward the floor, with a ragged edge at about
  * `height` (m above the room floor at `floor`) that wanders by `ragged` over `scale` (m). The film
  * takes the transmitted view's share away and glows with the light reaching the pane from both
- * sides (`albedo`). Beads (`beads` noise cells per m) and clear vertical runs break the film up as
- * condensation does. The pane is cut into lanes (`runs` per m across); a `runShare` of them carry a
+ * sides (`albedo`). Beads and clear vertical runs break the film up as condensation does: `beads`
+ * sums noise layers of [cells per m, turn (rad), weight], whose thickness varies by `beadContrast`.
+ * One layer of 1.4 cm cells, square to the pane and at ±35%, read as a mosaic once the room's lights lit it. The pane is cut into lanes (`runs` per m across); a `runShare` of them carry a
  * run `runWidth` (m) wide that sets off up to `runStart` (m) below the film's edge and runs to the
  * floor, clearing `runClear` of the film. Thresholded noise stretched upward made the runs wedges
- * that tapered from the film's edge: before a dark view they hung as black icicles.
+ * that tapered from the film's edge: before a dark view they hung as black icicles. Clearing 0.6 of the
+ * film, hard-edged, the trails still drew black bars on it at dusk.
  */
 export const GLASS_MIST = {
   margin: 0.1,
@@ -102,12 +104,17 @@ export const GLASS_MIST = {
   ragged: 0.22,
   scale: 0.35,
   albedo: 0.8,
-  beads: 70,
+  beads: [
+    [22, 0.5, 0.3],
+    [75, 1.2, 0.35],
+    [190, 2.1, 0.35],
+  ],
+  beadContrast: 0.17,
   runs: 9,
-  runWidth: 0.005,
+  runWidth: 0.007,
   runShare: 0.55,
   runStart: 0.35,
-  runClear: 0.6,
+  runClear: 0.3,
   roomLight: 0.3,
   lampSpacing: 1.5,
 };
@@ -364,12 +371,17 @@ float suiMist( const in vec3 Q ) {
 	float ragged = suiMistNoise( along ) * 0.65 + suiMistNoise( along * 2.7 + 5.3 ) * 0.35;
 	float edge = ${GLASS_MIST.height.toFixed(3)} + ${GLASS_MIST.ragged.toFixed(3)} * ( ragged - 0.5 ) * 2.0;
 	float h = Q.y - ${GLASS_MIST.floor.toFixed(3)};
-	// Beads (about 1.5 cm) and the clear runs drops left down the film, both fading to their mean
-	// below a pixel.
+	// Beads (a few mm to a few cm) and the clear runs drops left down the film, all fading to their
+	// mean below a pixel.
 	vec2 d = vec2( Q.x + Q.z, Q.y );
-	vec2 beadP = d * ${GLASS_MIST.beads.toFixed(1)};
-	float fine = fwidth( beadP.x ) + fwidth( beadP.y );
-	float bead = mix( suiMistNoise( beadP ), 0.5, smoothstep( 0.4, 1.2, fine ) );
+	float footprint = fwidth( d.x ) + fwidth( d.y );
+	float bead = 0.0;
+${GLASS_MIST.beads
+  .map(([cells, turn, weight], i) => {
+    const [c, s] = [Math.cos(turn) * cells, Math.sin(turn) * cells].map((v) => v.toFixed(3));
+    return `	bead += ${weight.toFixed(3)} * mix( suiMistNoise( mat2( ${c}, ${s}, - ( ${s} ), ${c} ) * d + ${(i * 17.3).toFixed(1)} ) * 2.0 - 1.0, 0.0, smoothstep( 0.4, 1.2, footprint * ${cells.toFixed(1)} ) );`;
+  })
+  .join('\n')}
 	// A run is a narrow trail of constant width (runWidth) down from where its drop set off, below the
 	// film's edge, to the floor, wandering a little; some lanes (runs per m across) have none. Its
 	// coverage is the trail's share of the pixel, so far away it thins to its mean and goes.
@@ -379,10 +391,12 @@ float suiMist( const in vec3 Q ) {
 	float x = fract( lane ) - ( 0.25 + 0.5 * suiMistHash( vec2( laneId, 3.7 ) ) ) - 0.06 * ( suiMistNoise( vec2( laneId * 3.1, d.y * 9.0 ) ) - 0.5 );
 	float halfWidth = ${(GLASS_MIST.runWidth * GLASS_MIST.runs * 0.5).toFixed(4)} * ( 0.7 + 0.6 * suiMistHash( vec2( laneId, 1.3 ) ) );
 	float px = max( fwidth( lane ), 1e-4 );
-	float across = max( 0.0, min( x + 0.5 * px, halfWidth ) - max( x - 0.5 * px, - halfWidth ) ) / px;
+	// Soft across: a triangle of twice the half width, at least two pixels wide, of the trail's area.
+	float spread = max( 2.0 * halfWidth, px );
+	float across = max( 0.0, 1.0 - abs( x ) / spread ) * min( 1.0, 2.0 * halfWidth / spread );
 	float start = edge - 0.06 - ${GLASS_MIST.runStart.toFixed(3)} * suiMistHash( vec2( laneId, 5.9 ) );
-	float run = step( seed, ${GLASS_MIST.runShare.toFixed(3)} ) * across * ( 1.0 - smoothstep( start - 0.03, start, h ) ) * ( 1.0 - smoothstep( 0.25, 0.6, px ) );
-	float film = ( 1.0 - smoothstep( edge - 0.25, edge + 0.08, h ) ) * ( 0.65 + 0.7 * bead ) * ( 1.0 - ${GLASS_MIST.runClear.toFixed(3)} * run );
+	float run = step( seed, ${GLASS_MIST.runShare.toFixed(3)} ) * across * ( 1.0 - smoothstep( start - 0.12, start, h ) ) * ( 1.0 - smoothstep( 0.25, 0.6, px ) );
+	float film = ( 1.0 - smoothstep( edge - 0.25, edge + 0.08, h ) ) * ( 1.0 + ${GLASS_MIST.beadContrast.toFixed(3)} * 2.0 * bead ) * ( 1.0 - ${GLASS_MIST.runClear.toFixed(3)} * run );
 	return ${GLASS_MIST.haze.toFixed(3)} + ${GLASS_MIST.low.toFixed(3)} * min( film, ${((1 - GLASS_MIST.haze) / GLASS_MIST.low).toFixed(3)} );
 }
 
