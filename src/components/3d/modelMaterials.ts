@@ -4,6 +4,7 @@ import { shapeFernLeaflets } from './fernShape';
 import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
 import { applySurfaceDetails, surfaceDetailOf, type SurfaceDetail } from './surfaceDetails';
+import { markTowelEnds, TOWEL_STRIPES } from './towelStripes';
 import { broadenWoodlandCards } from './woodlandCrowns';
 import { INTERIOR_BOX, WATER_BOX, shadeStovePile } from './interiorLights';
 import { applyFoliage, isFoliageMaterial } from './foliage';
@@ -228,6 +229,11 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
     // The garden's fine canopy behind the building: the lighter outline for 78k small leaves.
     if (materials.every((material) => /^Forest leaf tone \d+$/.test(material.name))) {
       shapeCanopyLeaves(object.geometry, SMALL_LEAF);
+    }
+    // The loungers' towels take woven bands across their ends (towelStripes.ts).
+    if (materials.every((material) => material.name === TOWEL_STRIPES.material)) {
+      if (markTowelEnds(object.geometry) || object.geometry.getAttribute('suiTowelEnd'))
+        for (const material of materials) material.defines = { ...material.defines, SUI_TOWEL_STRIPES: '' };
     }
     for (const material of materials) {
       shadeStovePile(material);

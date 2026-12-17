@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INTERIOR_BOX, WATER_BOX } from './interiorLights';
+import { TOWEL_STRIPES_GLSL } from './towelStripes';
 
 export type SurfaceDetail = 'deck' | 'stone' | 'ground' | 'plaster' | 'linen' | 'towel' | 'heater' | 'bark' | 'gravel';
 
@@ -28,6 +29,9 @@ const NORMAL = '#include <normal_fragment_maps>';
 const PARS = /* glsl */ `
 varying vec3 vSuiSurfacePosition;
 varying float vSuiSurfaceUp;
+#ifdef SUI_TOWEL_STRIPES
+varying float vSuiTowelEnd;
+#endif
 float suiSurfaceHash(vec3 p) {
   p = fract(p * 0.1031);
   p += dot(p, p.yzx + 33.33);
@@ -409,7 +413,7 @@ const TOWEL = /* glsl */ `
     * (1.0 - ${TOWEL_CREASE.shade.toFixed(2)} * max(-suiCrease, 0.0));
   float suiSurfaceRoughness = 0.04;
   float suiSurfaceHeight = suiPile * 0.0007 + suiRows * 0.0004 + suiCrease * ${TOWEL_CREASE.height.toFixed(4)};
-`;
+${TOWEL_STRIPES_GLSL}`;
 // The heater's split olivine stones were a uniform charcoal pile. Ladled water leaves pale mineral
 // scale on the upper faces of the top layer (the Cycles reference's stones read light grey from the
 // sauna's bench) and each stone keeps its own tone. Under the 2700K room lights a neutral grey
@@ -537,10 +541,13 @@ export function patchSurfaceDetailShader(
   )
     throw Error('Unsupported three.js shader chunks for surface details');
   shader.vertexShader = shader.vertexShader
-    .replace(COMMON, `${COMMON}\nvarying vec3 vSuiSurfacePosition;\nvarying float vSuiSurfaceUp;`)
+    .replace(
+      COMMON,
+      `${COMMON}\nvarying vec3 vSuiSurfacePosition;\nvarying float vSuiSurfaceUp;\n#ifdef SUI_TOWEL_STRIPES\nattribute float suiTowelEnd;\nvarying float vSuiTowelEnd;\n#endif`,
+    )
     .replace(
       PROJECT,
-      `${PROJECT}\nvSuiSurfacePosition = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSuiSurfaceUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
+      `${PROJECT}\nvSuiSurfacePosition = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSuiSurfaceUp = normalize(mat3(modelMatrix) * objectNormal).y;\n#ifdef SUI_TOWEL_STRIPES\nvSuiTowelEnd = suiTowelEnd;\n#endif`,
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(COMMON, `${COMMON}\n${PARS}`)
