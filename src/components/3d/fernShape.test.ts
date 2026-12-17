@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { shapeFernLeaflets } from './fernShape';
+import { FROND_RAISE, raiseFernFronds, shapeFernLeaflets } from './fernShape';
 
 const leaflet = () => {
   const geometry = new THREE.BufferGeometry();
@@ -45,5 +45,67 @@ describe('fern leaflet shaping', () => {
     shapeFernLeaflets(geometry);
     expect(geometry.attributes.position).toBe(original);
     expect(geometry.userData.suiFernShaped).toBeUndefined();
+  });
+});
+
+describe('fern fronds', () => {
+  /** A frond of level leaflet pairs climbing along +x at `slope`, dealt over two meshes. */
+  const frond = (slope: number, z = 0) => {
+    const parts: number[][] = [[], []];
+    for (let pair = 0; pair < 6; pair++)
+      for (const side of [-1, 1]) {
+        const [x, y] = [pair * 0.05 * Math.cos(slope), pair * 0.05 * Math.sin(slope)];
+        const leaf = [
+          [0, 0],
+          [0.05, 0.03 * side],
+          [0.08, 0.1 * side],
+          [0.02, 0.06 * side],
+        ];
+        for (const [dx, dz] of leaf) parts[(pair + (side > 0 ? 1 : 0)) % 2].push(x + dx, y, z + dz);
+      }
+    return parts.map((positions) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      const index: number[] = [];
+      for (let v = 0; v < positions.length / 3; v += 4) index.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      geometry.setIndex(index);
+      shapeFernLeaflets(geometry);
+      return new THREE.Mesh(geometry);
+    });
+  };
+
+  it.each([
+    [0, FROND_RAISE.garden],
+    [-8, FROND_RAISE.behind],
+  ])('turns the level leaflets at z %d toward their frond’s plane about their attachments, once', (z, share) => {
+    const slope = 1;
+    const meshes = frond(slope, z);
+    const before = meshes.map(({ geometry }) => Array.from(geometry.attributes.position.array));
+    expect(raiseFernFronds(meshes)).toBe(12);
+    const turned = share * slope;
+    const up = new THREE.Vector3(-Math.sin(turned), Math.cos(turned), 0);
+    const point = new THREE.Vector3();
+    const at = new THREE.Vector3();
+    meshes.forEach(({ geometry }, m) => {
+      const { position, normal } = geometry.attributes;
+      for (let v = 0; v < position.count; v++) {
+        point.fromBufferAttribute(position, v);
+        if (v % 4 === 0) {
+          at.copy(point);
+          expect(point.x).toBeCloseTo(before[m][v * 3], 6);
+        }
+        // The vein lies in the turned plane through its attachment.
+        if (v % 4 === 2) expect(point.sub(at).dot(up)).toBeCloseTo(0, 5);
+        expect(point.fromBufferAttribute(normal, v).length()).toBeCloseTo(1, 5);
+      }
+    });
+    expect(raiseFernFronds(meshes)).toBe(0);
+  });
+
+  it('leaves a level frond level', () => {
+    const meshes = frond(0);
+    const before = Array.from(meshes[0].geometry.attributes.position.array);
+    raiseFernFronds(meshes);
+    Array.from(meshes[0].geometry.attributes.position.array).forEach((v, i) => expect(v).toBeCloseTo(before[i], 6));
   });
 });
