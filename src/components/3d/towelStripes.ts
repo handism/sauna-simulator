@@ -98,6 +98,75 @@ export function markTowelEnds(geometry: THREE.BufferGeometry): number {
   return pieces.size;
 }
 
+/** How far (m) `repairTowels` lowers the underside, and the angle (rad) past which faces keep apart normals. */
+export const TOWEL_REPAIR = { lower: 0.001, crease: 0.9 } as const;
+
+/**
+ * The source's towels are closed shells at most a few millimeters thick, decimated with one vertex,
+ * and so one smooth normal, shared by the top, the hem and the underside. The underside came up to
+ * 0.5mm through the top, and the normals by the hem leaned over to the side: black specks and dark
+ * smudges along the edges. Lowers the vertices only undersides use (the slats are 3mm or more below
+ * the top), then splits the normals where the faces turn by more than the crease angle.
+ * Expects the towels upright (their meshes only turn about y). Returns the vertices lowered.
+ */
+export function repairTowels(geometry: THREE.BufferGeometry): number {
+  const index = geometry.index;
+  const position = geometry.getAttribute('position');
+  if (!index || !position) return 0;
+  const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const faceNormals = () =>
+    Array.from({ length: index.count / 3 }, (_, face) => {
+      corner.forEach((point, k) => point.fromBufferAttribute(position, index.getX(face * 3 + k)));
+      // Not normalized: its length weighs the face by its area.
+      return corner[1].clone().sub(corner[0]).cross(corner[2].clone().sub(corner[0]));
+    });
+  const faces: number[][] = Array.from({ length: position.count }, () => []);
+  for (let i = 0; i < index.count; i++) faces[index.getX(i)].push(Math.floor(i / 3));
+  const before = faceNormals();
+  let lowered = 0;
+  faces.forEach((around, v) => {
+    if (!around.length || around.some((face) => before[face].y >= 0)) return;
+    position.setY(v, position.getY(v) - TOWEL_REPAIR.lower);
+    lowered++;
+  });
+
+  const areas = faceNormals();
+  const units = areas.map((normal) => normal.clone().normalize());
+  const limit = Math.cos(TOWEL_REPAIR.crease);
+  const source: number[] = [],
+    normals: number[] = [],
+    corners: number[] = [];
+  const split = new Map<string, number>();
+  for (let i = 0; i < index.count; i++) {
+    const v = index.getX(i),
+      own = units[Math.floor(i / 3)];
+    const normal = new THREE.Vector3();
+    for (const face of faces[v]) if (units[face].dot(own) >= limit) normal.add(areas[face]);
+    normal.normalize();
+    const key = [v, ...normal.toArray().map((value) => Math.round(value * 1e4))].join();
+    let vertex = split.get(key);
+    if (vertex === undefined) {
+      split.set(key, (vertex = source.length));
+      source.push(v);
+      normals.push(...normal.toArray());
+    }
+    corners.push(vertex);
+  }
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    if (name === 'normal') continue;
+    const copy = new THREE.Float32BufferAttribute(source.length * attribute.itemSize, attribute.itemSize);
+    source.forEach((v, i) => {
+      for (let c = 0; c < attribute.itemSize; c++) copy.setComponent(i, c, attribute.getComponent(v, c));
+    });
+    geometry.setAttribute(name, copy);
+  }
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setIndex(corners);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return lowered;
+}
+
 /** The bands' coverage of the pixel's footprint along the towel (box-filtered: no shimmer). */
 export const TOWEL_STRIPES_GLSL = /* glsl */ `
 #ifdef SUI_TOWEL_STRIPES

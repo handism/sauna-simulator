@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
 import { patchSurfaceDetailShader } from './surfaceDetails';
-import { markTowelEnds, TOWEL_STRIPES, TOWEL_STRIPES_GLSL } from './towelStripes';
+import { markTowelEnds, repairTowels, TOWEL_REPAIR, TOWEL_STRIPES, TOWEL_STRIPES_GLSL } from './towelStripes';
 
 /** A towel of `length`×`width` m on the ground, turned by `angle` about y around (cx, cz). */
 function towel(length: number, width: number, angle: number, cx: number, cz: number) {
@@ -32,6 +33,31 @@ describe('towel stripes', () => {
     expect(Math.max(...second)).toBeCloseTo(0.8, 3);
     // Once only.
     expect(markTowelEnds(geometry)).toBe(0);
+  });
+
+  it('keeps the underside below the top and the hem out of the top normals', () => {
+    // A thin closed shell sharing its vertices between top, hem and underside, as in sauna.glb.
+    const geometry = mergeVertices(
+      new THREE.BoxGeometry(1.8, 0.001, 0.7, 6, 1, 3).deleteAttribute('normal').deleteAttribute('uv'),
+    );
+    const triangles = geometry.index!.count;
+    markTowelEnds(geometry);
+    // Only the underside's 5×2 inner vertices: the hem's are the top's neighbors.
+    expect(repairTowels(geometry)).toBe(10);
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    expect(geometry.index!.count).toBe(triangles);
+    expect(geometry.getAttribute('suiTowelEnd').count).toBe(position.count);
+    let top = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (normal.getY(i) > 0.5) {
+        expect(normal.getY(i)).toBeCloseTo(1, 5);
+        expect(position.getY(i)).toBeCloseTo(0.0005, 6);
+        top++;
+      }
+    }
+    expect(top).toBe(28);
+    expect(geometry.boundingBox!.min.y).toBeCloseTo(-0.0005 - TOWEL_REPAIR.lower, 6);
   });
 
   it('box-filters the bands near the ends inside the towel surface detail', () => {

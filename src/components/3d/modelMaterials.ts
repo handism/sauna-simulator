@@ -4,7 +4,7 @@ import { shapeFernLeaflets } from './fernShape';
 import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
 import { applySurfaceDetails, surfaceDetailOf, type SurfaceDetail } from './surfaceDetails';
-import { markTowelEnds, TOWEL_STRIPES } from './towelStripes';
+import { markTowelEnds, repairTowels, TOWEL_STRIPES } from './towelStripes';
 import { broadenWoodlandCards } from './woodlandCrowns';
 import { INTERIOR_BOX, WATER_BOX, shadeStovePile } from './interiorLights';
 import { applyFoliage, isFoliageMaterial } from './foliage';
@@ -232,7 +232,9 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
     }
     // The loungers' towels take woven bands across their ends (towelStripes.ts).
     if (materials.every((material) => material.name === TOWEL_STRIPES.material)) {
-      if (markTowelEnds(object.geometry) || object.geometry.getAttribute('suiTowelEnd'))
+      const marked = markTowelEnds(object.geometry);
+      if (marked) repairTowels(object.geometry);
+      if (marked || object.geometry.getAttribute('suiTowelEnd'))
         for (const material of materials) material.defines = { ...material.defines, SUI_TOWEL_STRIPES: '' };
     }
     for (const material of materials) {
