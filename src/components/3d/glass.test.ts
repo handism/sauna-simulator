@@ -174,6 +174,13 @@ describe('glass', () => {
     // Every share stays within 0..1: the haze and the film's top.
     expect(GLASS_MIST.haze + GLASS_MIST.low).toBeLessThanOrEqual(1);
     expect(GLASS_MIST.haze).toBeLessThan(0.15);
+    // The beads' layers: turned off the pane's axes, so their cells do not line up into a mosaic, and
+    // weighed to a whole, each fading once its own cells pass below a pixel.
+    expect(GLASS_MIST.beads.reduce((sum, [, , weight]) => sum + weight, 0)).toBeCloseTo(1, 6);
+    for (const [cells, turn] of GLASS_MIST.beads) {
+      expect(Math.abs(Math.sin(2 * turn))).toBeGreaterThan(0.3);
+      expect(shader).toContain(`footprint * ${cells.toFixed(1)}`);
+    }
   });
 
   it('runs the refracted view in the pail to its bottom or its inner wall', () => {

@@ -3,7 +3,7 @@ import { chooseSceneSetting } from './settings-controls';
 import { rendererCaptureStyle, settleRenderer } from './scene-capture';
 
 // One run of a before/after still comparison of the sauna room's resting air (docs/3d-qa/sauna-air/):
-// ahead, at the stove, toward the benches and up, by day, at dusk and night and in winter, and the plunge
+// ahead, at the stove, toward the benches, up and square to the side pane, by day, at dusk and night and in winter, and the plunge
 // (outside the room, unchanged). The run label comes
 // from REVIEW_RUN; REVIEW_STAGES (comma separated) limits the stages shot.
 const run = process.env.REVIEW_RUN ?? 'after1';
@@ -43,8 +43,11 @@ test(`sauna air ${run}`, async ({ page, browser }, info) => {
       ['summer', 'day', 'stove', 0, -3],
       ['summer', 'day', 'bench', -5, -2],
       ['summer', 'day', 'up', 0, 4],
+      ['summer', 'day', 'pane', 10, 0],
       ['summer', 'evening', 'front', 0, 0],
+      ['summer', 'evening', 'pane', 10, 0],
       ['summer', 'night', 'front', 0, 0],
+      ['summer', 'night', 'pane', 10, 0],
       ['summer', 'night', 'bench', -5, -2],
       ['winter', 'day', 'front', 0, 0],
     ],
