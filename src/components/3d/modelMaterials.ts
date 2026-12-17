@@ -53,6 +53,13 @@ const CONCEALED_LED = '2700K concealed LED';
 export const CONCEALED_LED_GLOW = 0.1;
 
 /**
+ * The plunge and terrace inside their walls (side wall x 6.9–7.1 to 2.4m, rear wall z −4.88 to −4.68),
+ * kept clear of the woodland's cards: those of the trees outside came through the walls, and hung in
+ * the terrace's corner as loose leaves.
+ */
+export const COURTYARD_BOX = new THREE.Box3(new THREE.Vector3(-0.4, -1, -4.93), new THREE.Vector3(7.15, 2.45, -0.15));
+
+/**
  * The ferns' noise ramp (not in the source): darker and greener. At 0.85 of the source's grey-green
  * the fronds, thin leaflets over the meadow of nearly their color, read as pale translucent ghosts;
  * at 0.62/0.8/0.5, a purer, more saturated green than the meadow, as flat cut-out cards.
@@ -212,7 +219,10 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
     ) {
       // Exclusion is in the card geometry's local space, including transformed mesh parents.
       object.updateWorldMatrix(true, false);
-      const excluded = INTERIOR_BOX.clone().expandByScalar(0.15).applyMatrix4(object.matrixWorld.clone().invert());
+      const toLocal = object.matrixWorld.clone().invert();
+      const excluded = [INTERIOR_BOX.clone().expandByScalar(0.15), COURTYARD_BOX].map((box) =>
+        box.clone().applyMatrix4(toLocal),
+      );
       broadenWoodlandCards(object.geometry, excluded);
     }
     if (materials.every((material) => /^V3 \| fern [0-2]$/.test(material.name))) {
