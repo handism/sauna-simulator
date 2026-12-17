@@ -39,6 +39,7 @@ import { LOAD_STALL_MS } from './loadDeadline';
 import { attachLookControls } from './lookControls';
 import { disposeTree, exposePlungeSides, exposeSteppingStones, prepareModel } from './modelMaterials';
 import { applyIrradiance, createProbeTextures } from './irradiance';
+import { addCourtyardPlant } from './courtyardPlant';
 import { createDeckIrradiance, isolateDeckReceivers } from './deckIrradiance';
 import { createRoomIrradiance, isolateRoomReceivers } from './roomIrradiance';
 import { applyReflection } from './reflection';
@@ -469,6 +470,7 @@ export default function SaunaScene({
         // Before the garden details, which sink the split stepping stones and shade them.
         setData('steppingStoneTriangles', String(exposeSteppingStones(gltf.scene)));
         const gardenDetails = addGardenDetails(gltf.scene);
+        setData('courtyardPlantTriangles', String(addCourtyardPlant(gltf.scene)));
         setData('tuckedGrass', String(gardenDetails.tuckedGrass));
         setData('sunkSteppingStones', String(gardenDetails.sunkSteppingStones));
         setData('settledProps', String(gardenDetails.settledProps));

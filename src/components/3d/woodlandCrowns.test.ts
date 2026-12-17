@@ -116,7 +116,7 @@ describe('woodland crown cards', () => {
     // Clear of the card itself (x ≥ 2.81 after broadening), which would otherwise be moved out.
     bounds.max.x = Math.min(bounds.max.x, 2.7);
     const protectedCard = make(1);
-    broadenWoodlandCards(protectedCard, bounds);
+    broadenWoodlandCards(protectedCard, [bounds]);
     const oldScatter = make(0); // No normal direction: the original random placement.
     broadenWoodlandCards(oldScatter);
     expect(Array.from(protectedCard.attributes.position.array)).toEqual(
@@ -130,7 +130,7 @@ describe('woodland crown cards', () => {
     // A card at the eaves dipping 0.3 below the room's top.
     const geometry = new THREE.PlaneGeometry(1, 1).translate(0, 3.2, 0);
     const room = new THREE.Box3(new THREE.Vector3(-3, 0, -3), new THREE.Vector3(3, 3, 3));
-    broadenWoodlandCards(geometry, room);
+    broadenWoodlandCards(geometry, [room]);
     const p = geometry.attributes.position;
     expect(p.count).toBe(8);
     for (let card = 0; card < 2; card++) {
@@ -146,6 +146,21 @@ describe('woodland crown cards', () => {
     const positions = Array.from(geometry.attributes.position.array);
     broadenWoodlandCards(geometry);
     expect(Array.from(geometry.attributes.position.array)).toEqual(positions);
+    geometry.dispose();
+  });
+
+  it('leaves a box without entering its neighbor', () => {
+    const box = (x0: number, x1: number) => new THREE.Box3(new THREE.Vector3(x0, -9, -9), new THREE.Vector3(x1, 9, 9));
+    const boxes = [box(0, 4), box(-3, 0)];
+    // Nearest to the first box's left face, where the second begins.
+    const geometry = new THREE.PlaneGeometry(1, 1).translate(0.8, 0, 0);
+    broadenWoodlandCards(geometry, boxes);
+    const p = geometry.attributes.position;
+    for (let card = 0; card < p.count; card += 4) {
+      const bounds = new THREE.Box3();
+      for (let i = card; i < card + 4; i++) bounds.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
+      for (const excluded of boxes) expect(excluded.intersectsBox(bounds)).toBe(false);
+    }
     geometry.dispose();
   });
 });

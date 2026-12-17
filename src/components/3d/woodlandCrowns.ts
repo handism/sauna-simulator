@@ -7,21 +7,29 @@ export const CROWN_FILL_COPIES = 1;
  * beside them (same UVs and normals, so each copy is lit like its card), without new draws.
  * Only four-vertex islands are eligible; shared/continuous meshes are left untouched.
  */
-/** The shortest axis-aligned shift that takes `bounds` clear of `excluded` (zero when apart). */
-function clearance(bounds: THREE.Box3, excluded: THREE.Box3, out: THREE.Vector3) {
+/** The shortest axis-aligned shift that takes `bounds` clear of every `excluded` box (zero when apart). */
+function clearance(bounds: THREE.Box3, excluded: readonly THREE.Box3[], out: THREE.Vector3) {
   out.set(0, 0, 0);
-  if (!excluded.intersectsBox(bounds)) return out;
+  if (!excluded.some((box) => box.intersectsBox(bounds))) return out;
+  const moved = new THREE.Box3();
+  const step = new THREE.Vector3();
   let best = Infinity;
-  for (const axis of ['x', 'y', 'z'] as const)
-    for (const shift of [excluded.max[axis] - bounds.min[axis], excluded.min[axis] - bounds.max[axis]])
-      if (Math.abs(shift) < best) {
+  // Past one of the boxes' faces: the farthest along an axis is clear of them all.
+  for (const box of excluded)
+    for (const axis of ['x', 'y', 'z'] as const)
+      for (const reach of [box.max[axis] - bounds.min[axis], box.min[axis] - bounds.max[axis]]) {
+        const shift = reach + Math.sign(reach) * 1e-3;
+        if (Math.abs(shift) >= best) continue;
+        step.set(0, 0, 0)[axis] = shift;
+        moved.copy(bounds).translate(step);
+        if (excluded.some((other) => other.intersectsBox(moved))) continue;
         best = Math.abs(shift);
-        out.set(0, 0, 0)[axis] = shift + Math.sign(shift) * 1e-3;
+        out.copy(step);
       }
   return out;
 }
 
-export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded?: THREE.Box3) {
+export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: readonly THREE.Box3[] = []) {
   if (geometry.userData.suiBroadenedCrowns) return;
   const position = geometry.getAttribute('position');
   const index = geometry.getIndex();
@@ -117,7 +125,7 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded?: 
     }
     // A few exported cards at the eaves already dip through the roof into the room: move
     // those (and the copies anchored on them) out by the shallowest side.
-    if (excluded) {
+    if (excluded.length) {
       copyBounds.makeEmpty();
       for (const i of vertices) copyBounds.expandByPoint(point.fromBufferAttribute(position, i));
       if (clearance(copyBounds, excluded, shift).lengthSq()) {
@@ -160,7 +168,7 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded?: 
       const shrink = 0.85 + random(salt + 4) * 0.25;
       // Only nearby cards need the conservative building check. A rotated copy reaches
       // at most (0.75 + 1.10 / 2) diagonals from its anchor; 2 leaves margin for quads.
-      const nearby = excluded && excluded.distanceToPoint(center) < size * 2;
+      const nearby = excluded.some((box) => box.distanceToPoint(center) < size * 2);
       if (nearby) copyBounds.makeEmpty();
       const start = copies.length;
       for (const i of vertices) {
@@ -170,7 +178,7 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded?: 
         if (nearby) copyBounds.expandByPoint(point);
       }
       // Preserve the old scatter beside buildings rather than moving a tuft through a wall.
-      if (nearby && excluded.intersectsBox(copyBounds)) {
+      if (nearby && excluded.some((box) => box.intersectsBox(copyBounds))) {
         copies.length = start;
         for (const i of vertices) {
           point.fromBufferAttribute(position, i).sub(center).applyQuaternion(spin).multiplyScalar(shrink);
