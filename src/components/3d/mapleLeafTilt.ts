@@ -14,6 +14,10 @@ const LEAF_VERTICES = 11;
 const LEAF_TRIANGLES = 10;
 /** A leaf counts as level when its area-weighted normal is within ~11° of vertical. */
 const LEVEL = 0.98;
+/** The maple behind the wall (the body's V7) leans its leaves by up to ~30°: all but level from the terrace's window. */
+export const MAPLE_LEANING = 0.8;
+/** Its greatest turn (rad): its few large leaves, seen close, faced the window as cut-out stars at MAPLE_TILT_MAX. */
+export const MAPLE_LEANING_MAX = 0.65;
 
 const hash = (x: number, y: number, z: number, salt: number) => {
   const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + salt * 4.581) * 43758.5453;
@@ -21,14 +25,14 @@ const hash = (x: number, y: number, z: number, salt: number) => {
 };
 
 /** The turn for a leaf centered at `center`: about a level axis, by MAPLE_TILT_MIN..MAX radians. */
-export function mapleLeafTurn(center: THREE.Vector3, target = new THREE.Quaternion()) {
+export function mapleLeafTurn(center: THREE.Vector3, target = new THREE.Quaternion(), most = MAPLE_TILT_MAX) {
   const azimuth = hash(center.x, center.y, center.z, 1) * 2 * Math.PI;
-  const angle = MAPLE_TILT_MIN + hash(center.x, center.y, center.z, 2) * (MAPLE_TILT_MAX - MAPLE_TILT_MIN);
+  const angle = MAPLE_TILT_MIN + hash(center.x, center.y, center.z, 2) * (most - MAPLE_TILT_MIN);
   return target.setFromAxisAngle(new THREE.Vector3(Math.cos(azimuth), 0, Math.sin(azimuth)), angle);
 }
 
 /** Tilts the level lobed leaves in place; returns how many. Run once before shadow setup. */
-export function tiltMapleLeaves(geometry: THREE.BufferGeometry) {
+export function tiltMapleLeaves(geometry: THREE.BufferGeometry, levelAbove = LEVEL, most = MAPLE_TILT_MAX) {
   if (geometry.userData.suiMapleTilted !== undefined) return geometry.userData.suiMapleTilted as number;
   const position = geometry.getAttribute('position');
   const normal = geometry.getAttribute('normal');
@@ -79,12 +83,12 @@ export function tiltMapleLeaves(geometry: THREE.BufferGeometry) {
       c.fromBufferAttribute(position, index.getX(t + 2));
       area.add(face.subVectors(b, a).cross(c.sub(a)));
     }
-    const level = area.lengthSq() > 0 && Math.abs(area.normalize().y) > LEVEL;
+    const level = area.lengthSq() > 0 && Math.abs(area.normalize().y) > levelAbove;
     if (!level) continue;
     center.set(0, 0, 0);
     for (const v of corners) center.add(point.fromBufferAttribute(position, v));
     center.divideScalar(corners.length);
-    mapleLeafTurn(center, turn);
+    mapleLeafTurn(center, turn, most);
     for (const v of corners) {
       point.fromBufferAttribute(position, v).sub(center).applyQuaternion(turn).add(center);
       position.setXYZ(v, point.x, point.y, point.z);

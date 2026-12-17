@@ -49,9 +49,12 @@ test(`courtyard plant ${run}`, async ({ page, browser }, info) => {
       ['summer', 'day', 'window', 34, 0],
       ['summer', 'day', 'wall', 56, 0],
       ['summer', 'evening', 'corner', 44, -2],
+      ['summer', 'evening', 'window', 34, 0],
       ['summer', 'night', 'corner', 44, -2],
       ['autumn', 'day', 'corner', 44, -2],
+      ['autumn', 'day', 'window', 34, 0],
       ['winter', 'day', 'corner', 44, -2],
+      ['winter', 'day', 'window', 34, 0],
     ],
   } as const;
   for (const [stage, next] of [

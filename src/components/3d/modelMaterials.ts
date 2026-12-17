@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { SMALL_LEAF, shapeCanopyLeaves } from './canopyLeafShape';
-import { shapeFernLeaflets } from './fernShape';
+import { raiseFernFronds, shapeFernLeaflets } from './fernShape';
 import { STEPPING_STONE_MESH } from './gardenGrounding';
-import { roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
+import { MAPLE_LEANING, MAPLE_LEANING_MAX, roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
 import { applySurfaceDetails, surfaceDetailOf, type SurfaceDetail } from './surfaceDetails';
 import { markTowelEnds, repairTowels, TOWEL_STRIPES } from './towelStripes';
 import { broadenWoodlandCards } from './woodlandCrowns';
@@ -42,6 +42,7 @@ export interface PreparedModelStats {
   imageRampMaterials: number;
   leafClusterMaterials: number;
   tiltedMapleLeaves: number;
+  raisedFernLeaflets: number;
 }
 
 /**
@@ -209,6 +210,7 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
   const leafClusters = new Map<string, THREE.DataTexture>();
   let leafClusterMaterials = 0;
   let tiltedMapleLeaves = 0;
+  const ferns: THREE.Mesh[] = [];
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
@@ -227,11 +229,17 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
     }
     if (materials.every((material) => /^V3 \| fern [0-2]$/.test(material.name))) {
       shapeFernLeaflets(object.geometry);
+      ferns.push(object);
     }
     if (materials.every((material) => /^V5 forest leaf \d+$/.test(material.name))) {
       shapeCanopyLeaves(object.geometry);
     }
-    // The garden's near maples (V11). The body's V7 maple behind the wall has no level lobed leaves.
+    // The body's maple behind the wall: tilted only. A crown normal of its own would split its program
+    // from the other leaves', which no stage's first view draws (sceneWarmup.ts).
+    if (materials.every((material) => material.name === 'V7 | maple fresh olive')) {
+      tiltedMapleLeaves += tiltMapleLeaves(object.geometry, MAPLE_LEANING, MAPLE_LEANING_MAX);
+    }
+    // The garden's near maples (V11).
     if (materials.every((material) => /^V11 \| maple leaf \d+$/.test(material.name))) {
       tiltedMapleLeaves += tiltMapleLeaves(object.geometry);
       roundMapleCrowns(object);
@@ -310,6 +318,7 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
     // Drawing both creates a milky double layer when the viewer sits in the pool.
     if (materials.every((material) => material.name === 'V4 | clear spring water')) object.visible = false;
   });
+  const raisedFernLeaflets = raiseFernFronds(ferns);
   foliage.forEach(applyFoliage);
   noiseColors.forEach((noise, material) => applyNoiseColor(material, noise));
   imageRamps.forEach((ramp, material) => applyImageRamp(material, ramp));
@@ -320,5 +329,6 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
     imageRampMaterials: imageRamps.size,
     leafClusterMaterials,
     tiltedMapleLeaves,
+    raisedFernLeaflets,
   };
 }
