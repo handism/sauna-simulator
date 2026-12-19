@@ -424,6 +424,10 @@ vec4 suiBottomReflection( vec3 point, vec3 d, vec3 view, bool entryBump, vec3 fl
 	vec3 through = ${vec3(WATER_TINT)} * exp( - ${vec3(WATER_ABSORPTION)} * path );
 	vec3 probes = max( suiReflection( p + n * 0.02, n, leaving, 0.018, false, false ) - suiGlossyOnly( leaving ), 0.0 );
 	vec3 up = weight * ( ( 1.0 - surface ) * through * probes + surface * floorColor * exp( - ${vec3(WATER_ABSORPTION)} * path ) );
+#ifdef SUI_SIDE_IMAGE
+	// Not in the source: the sides' images leave the lights out (see BOTTOM_LIGHT_VIEW).
+	return vec4( up, reflectance );
+#endif
 	vec3 lights = weight * ( 1.0 - surface ) * through * suiBottomLights( p, leaving );
 	// The bump turns the view by about a hundredth of a radian at most, so it is followed only where
 	// that can change which light the view meets: where the smooth view, reflected about the bottom
@@ -565,6 +569,10 @@ export const WET_HIGHLIGHT_VIEW = 0.6;
  * the floor as a cream triangle cut sharp by the rim, the brightest thing in the scene (most of it
  * the water's mirror, glossyLights.ts MIRROR_VIEW). The lights stay sharp here: blurred, they reach
  * 2.7 radii, the canopy is tested over that many more pixels and the plunge drew about 8% slower.
+ * The sides' images (refraction.ts SUI_SIDE_IMAGE) leave these lights out altogether: they enter
+ * through the smooth surface, so the bump that frays the lights' edges elsewhere is missing there,
+ * and at dusk the lounge lights lay in the far wall's image as green quads with sharp edges
+ * (docs/3d-qa/plunge-side-lights/). The floor highlights (WET_HIGHLIGHT_VIEW) stay.
  */
 export const BOTTOM_LIGHT_VIEW = 0.45;
 export const BOTTOM_RIM_FADE = [0.03, 0.18];

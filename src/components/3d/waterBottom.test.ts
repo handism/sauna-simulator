@@ -209,6 +209,15 @@ describe('water bottom reflection', () => {
     expect(opaque.indexOf('dFdx( suiWorldPosition )')).toBeLessThan(opaque.indexOf('if ( suiWetView.y'));
     expect(opaque.indexOf('dFdy( suiBottomView )')).toBeLessThan(opaque.indexOf('if ( suiWetView.y'));
   });
+
+  it("leaves the lights out of the sides' images, before any of their traces", () => {
+    const pars = THREE.ShaderChunk.lights_pars_begin;
+    const reflection = pars.slice(pars.indexOf('vec4 suiBottomReflection('));
+    const side = reflection.indexOf('#ifdef SUI_SIDE_IMAGE');
+    expect(side).toBeGreaterThan(reflection.indexOf('vec3 up ='));
+    expect(reflection.slice(side, reflection.indexOf('#endif', side))).toContain('return vec4( up, reflectance );');
+    expect(side).toBeLessThan(reflection.indexOf('suiBottomLights('));
+  });
 });
 
 /** three's BRDF_GGX (F0 0.04, f90 1) with UE4 alpha. */

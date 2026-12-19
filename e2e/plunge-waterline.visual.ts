@@ -4,7 +4,8 @@ import { rendererCaptureStyle, settleRenderer } from './scene-capture';
 
 // One run of a before/after still comparison of the plunge's waterline (docs/3d-qa/plunge-waterline/):
 // the wet band on the inner walls ahead, looking down, left and right, by day, at dusk and night
-// and in winter. The run label comes from REVIEW_RUN; REVIEW_DPR sets the device pixel ratio
+// and in winter; and the far wall's image of the floor to the right at dusk and night
+// (docs/3d-qa/plunge-side-lights/). The run label comes from REVIEW_RUN; REVIEW_DPR sets the device pixel ratio
 // (default 1).
 const run = process.env.REVIEW_RUN ?? 'after1';
 test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: Number(process.env.REVIEW_DPR ?? 1) });
@@ -46,6 +47,8 @@ test(`plunge waterline ${run}`, async ({ page, browser }, info) => {
       ['summer', 'day', 'right', 5, -1],
       ['summer', 'evening', 'front', 0, 0],
       ['summer', 'night', 'front', 0, 0],
+      ['summer', 'evening', 'side', 20, 0],
+      ['summer', 'night', 'side', 20, 0],
       ['winter', 'day', 'front', 0, 0],
     ],
     totonou: [],
