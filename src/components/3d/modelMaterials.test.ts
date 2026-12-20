@@ -10,6 +10,7 @@ import {
 } from './modelMaterials';
 import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { INTERIOR_BOX, WATER_BOX } from './interiorLights';
+import { CROWN_FILL_COPIES } from './woodlandCrowns';
 
 describe('model shadows', () => {
   it('lets glass block direct light like Cycles while water and opaque parts keep their rules', () => {
@@ -41,8 +42,8 @@ describe('model shadows', () => {
     const mesh = new THREE.Mesh(geometry, material);
     root.add(mesh);
     prepareModel(root);
-    expect(geometry.attributes.position.count).toBe(8);
-    for (let card = 0; card < 2; card++) {
+    expect(geometry.attributes.position.count).toBe(4 * (1 + CROWN_FILL_COPIES));
+    for (let card = 0; card < 1 + CROWN_FILL_COPIES; card++) {
       const bounds = new THREE.Box3();
       for (let i = 4 * card; i < 4 * card + 4; i++)
         bounds.expandByPoint(

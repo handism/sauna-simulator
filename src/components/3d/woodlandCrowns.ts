@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 
 /** Extra cards added beside each woodland card: the crowns read as bare branches with tufts. */
-export const CROWN_FILL_COPIES = 1;
+export const CROWN_FILL_COPIES = 2;
+/** Each card and its copies are this much of the broadened card's size, so the three keep about the
+ * leaf area of the earlier card and copy (3 × 0.82² ≈ 2): a tuft is three smaller leaf masses, not one
+ * large saw-edged one, which read as a paper cutout against the sky. Copies still reach from the
+ * broadened size. */
+export const CROWN_PIECE_SCALE = 0.82;
 
 /** Broaden disconnected woodland cards around their branch positions and add spun, tilted copies
  * beside them (same UVs and normals, so each copy is lit like its card), without new draws.
@@ -113,7 +118,7 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: r
     }
     const aspect = (2 * longExtent) / Math.sqrt(shortest);
     const round = Math.min(1.45, Math.max(1, Math.sqrt(aspect / 1.35)));
-    const scale = 1.15 + random(0) * 0.2;
+    const scale = (1.15 + random(0) * 0.2) * CROWN_PIECE_SCALE;
     for (const i of vertices) {
       point.fromBufferAttribute(position, i).sub(center);
       const across = point.dot(shortAxis);
@@ -161,13 +166,13 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: r
       tilt.setFromAxisAngle(axis, ((lean < 0.5 ? -1 : 1) * (35 + Math.abs(lean - 0.5) * 50) * Math.PI) / 180);
       spin.premultiply(tilt);
       offset.copy(axis).applyAxisAngle(normal, random(salt + 2) * Math.PI * 2);
-      const reach = size * (0.55 + random(salt + 3) * 0.2);
+      const reach = (size / CROWN_PIECE_SCALE) * (0.5 + random(salt + 3) * 0.2);
       scatter.copy(offset).multiplyScalar(reach);
       if (inward.lengthSq() > 0) offset.multiplyScalar(0.3).addScaledVector(inward, 0.7).normalize();
       offset.multiplyScalar(reach);
       const shrink = 0.85 + random(salt + 4) * 0.25;
       // Only nearby cards need the conservative building check. A rotated copy reaches
-      // at most (0.75 + 1.10 / 2) diagonals from its anchor; 2 leaves margin for quads.
+      // at most (0.7 / CROWN_PIECE_SCALE + 1.10 / 2) ≈ 1.4 diagonals from its anchor; 2 leaves margin.
       const nearby = excluded.some((box) => box.distanceToPoint(center) < size * 2);
       if (nearby) copyBounds.makeEmpty();
       const start = copies.length;
