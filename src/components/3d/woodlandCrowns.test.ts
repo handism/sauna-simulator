@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { broadenWoodlandCards, CROWN_FILL_COPIES } from './woodlandCrowns';
+import { broadenWoodlandCards, CROWN_FILL_COPIES, CROWN_PIECE_SCALE } from './woodlandCrowns';
 
 describe('woodland crown cards', () => {
   it('rounds narrow branch tufts without increasing their area beyond the existing broadening', () => {
@@ -13,8 +13,8 @@ describe('woodland crown cards', () => {
     const height = point(0).distanceTo(point(2));
     expect(width / height).toBeLessThan(2);
     expect(width / height).toBeGreaterThan(1);
-    expect(width * height).toBeGreaterThanOrEqual(4 * 1.15 ** 2);
-    expect(width * height).toBeLessThanOrEqual(4 * 1.35 ** 2);
+    expect(width * height).toBeGreaterThanOrEqual(4 * (1.15 * CROWN_PIECE_SCALE) ** 2 - 1e-9);
+    expect(width * height).toBeLessThanOrEqual(4 * (1.35 * CROWN_PIECE_SCALE) ** 2 + 1e-9);
     expect(
       point(0)
         .add(point(3))
@@ -94,11 +94,14 @@ describe('woodland crown cards', () => {
     const size = new THREE.Vector3()
       .fromBufferAttribute(p, 0)
       .distanceTo(new THREE.Vector3().fromBufferAttribute(p, 3));
-    expect(direction.length() / size).toBeGreaterThanOrEqual(0.55 - 1e-6);
-    expect(direction.length() / size).toBeLessThanOrEqual(0.75 + 1e-6);
-    expect(Array.from(geometry.attributes.normal.array)).toEqual([...before, ...before]);
-    expect(p.count).toBe(8);
-    expect(geometry.index!.count).toBe(12);
+    // The reach is measured from the broadened card, before it was cut to a piece.
+    expect(direction.length() / size).toBeGreaterThanOrEqual(0.5 / CROWN_PIECE_SCALE - 1e-6);
+    expect(direction.length() / size).toBeLessThanOrEqual(0.7 / CROWN_PIECE_SCALE + 1e-6);
+    expect(Array.from(geometry.attributes.normal.array)).toEqual(
+      Array.from({ length: 1 + CROWN_FILL_COPIES }, () => before).flat(),
+    );
+    expect(p.count).toBe(4 * (1 + CROWN_FILL_COPIES));
+    expect(geometry.index!.count).toBe(6 * (1 + CROWN_FILL_COPIES));
     geometry.dispose();
   });
 
@@ -132,8 +135,8 @@ describe('woodland crown cards', () => {
     const room = new THREE.Box3(new THREE.Vector3(-3, 0, -3), new THREE.Vector3(3, 3, 3));
     broadenWoodlandCards(geometry, [room]);
     const p = geometry.attributes.position;
-    expect(p.count).toBe(8);
-    for (let card = 0; card < 2; card++) {
+    expect(p.count).toBe(4 * (1 + CROWN_FILL_COPIES));
+    for (let card = 0; card < 1 + CROWN_FILL_COPIES; card++) {
       const bounds = new THREE.Box3();
       for (let i = 4 * card; i < 4 * card + 4; i++) bounds.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
       expect(room.intersectsBox(bounds)).toBe(false);
