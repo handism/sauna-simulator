@@ -818,7 +818,9 @@ export default function SaunaScene({
             }
             gardenScenes.push(woodland);
             const crowns: CrownFootprint[] = [];
-            setData('evergreenConeCards', String(shapeEvergreenCones(woodland)));
+            const cones = shapeEvergreenCones(woodland);
+            setData('evergreenConeCards', String(cones.cards));
+            setData('evergreenBranches', String(cones.branches));
             setData('gatheredStrayCards', String(gatherStrayCards(woodland)));
             setData('roundedCrownCards', String(roundWoodlandCrowns(woodland, crowns)));
             forestFloor.update(crowns);

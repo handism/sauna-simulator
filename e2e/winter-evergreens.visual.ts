@@ -1,0 +1,85 @@
+import { expect, test } from '@playwright/test';
+import { chooseSceneSetting } from './settings-controls';
+import { rendererCaptureStyle, settleRenderer } from './scene-capture';
+
+// One run of a before/after still comparison of the woodland's evergreens (docs/3d-qa/winter-evergreens/):
+// from the plunge and the lounge, ahead, left, right and up, in winter by day and at dusk, and by day in
+// summer and autumn. The run label comes from REVIEW_RUN; REVIEW_DPR sets the device pixel ratio
+// (default 1).
+const run = process.env.REVIEW_RUN ?? 'after';
+test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: Number(process.env.REVIEW_DPR ?? 1) });
+test(`winter evergreens ${run}`, async ({ page, browser }, info) => {
+  test.setTimeout(600_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto('?sound=off&view=3d&quality=standard&resolution=fixed&frameRate=full');
+  await page.getByRole('button', { name: '入室する', exact: true }).click();
+  const scene = page.locator('.sauna-3d-canvas');
+  const canvas = scene.locator('canvas');
+  await expect(scene).toHaveAttribute('data-garden', 'ready', { timeout: 120_000 });
+  const capture = async (file: string) => {
+    await settleRenderer(page);
+    await canvas.screenshot({ path: info.outputPath(file), style: rendererCaptureStyle });
+  };
+  const look = async (yaw: number, pitch: number, shoot: () => Promise<void>) => {
+    // Selecting a setting focuses the settings menu: return input to the look surface.
+    await scene.focus();
+    const press = async (key: string, times: number) => {
+      for (let i = 0; i < times; i++) await page.keyboard.press(key);
+    };
+    await press(yaw < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(yaw));
+    await press(pitch < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(pitch));
+    await shoot();
+    await press(yaw < 0 ? 'ArrowRight' : 'ArrowLeft', Math.abs(yaw));
+    await press(pitch < 0 ? 'ArrowUp' : 'ArrowDown', Math.abs(pitch));
+  };
+  // [season, lighting, view name, left(-)/right(+) key presses, up(+)/down(-) key presses] per stage.
+  const shots = {
+    sauna: [],
+    water: [
+      ['winter', 'day', 'front', 0, 2],
+      ['winter', 'day', 'left', -8, 2],
+      ['winter', 'day', 'right', 8, 2],
+    ],
+    totonou: [
+      ['winter', 'day', 'front', 0, 0],
+      ['winter', 'day', 'up', 0, 1],
+      ['winter', 'day', 'left', -6, 1],
+      ['winter', 'day', 'right', 6, 1],
+      ['winter', 'evening', 'front', 0, 0],
+      ['summer', 'day', 'front', 0, 0],
+      ['autumn', 'day', 'front', 0, 0],
+    ],
+  } as const;
+  for (const [stage, next] of [
+    ['sauna', '水風呂へ'],
+    ['water', '外気浴へ'],
+    ['totonou', null],
+  ] as const) {
+    await expect(scene).toHaveAttribute('data-stage', stage);
+    await page.getByRole('button', { name: '景色だけ見る', exact: true }).click();
+    for (const [season, lighting, name, yaw, pitch] of shots[stage]) {
+      if ((await scene.getAttribute('data-season')) !== season) {
+        await chooseSceneSetting(page, '3Dの季節', season);
+        await expect(scene).toHaveAttribute('data-season', season);
+      }
+      if ((await scene.getAttribute('data-lighting')) !== lighting) {
+        await chooseSceneSetting(page, '3Dの時間帯', lighting);
+        await expect(scene).toHaveAttribute('data-lighting', lighting);
+      }
+      await look(yaw, pitch, () => capture(`${stage}-${season}-${lighting}-${name}.png`));
+    }
+    await chooseSceneSetting(page, '3Dの季節', 'summer');
+    await expect(scene).toHaveAttribute('data-season', 'summer');
+    await page.getByRole('button', { name: '操作を表示', exact: true }).click();
+    if (next) await page.getByRole('button', { name: next, exact: true }).click();
+  }
+  expect(errors).toEqual([]);
+  await info.attach('winter-evergreens', {
+    contentType: 'application/json',
+    body: JSON.stringify({ run, browser: browser.version(), errors }),
+  });
+});
