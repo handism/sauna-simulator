@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
-/** Share of the woodland trees that keep their leaves through autumn and winter. */
+/**
+ * Share of the woodland trees that keep their leaves through autumn and winter. Chosen tree by tree
+ * (`woodlandTrees`), they keep 36% of the cards, near the 35% the seasonal probes were baked with.
+ */
 export const EVERGREEN_SHARE = 0.35;
 /** Evergreen crowns are a deeper, cooler green than the deciduous summer tones. */
 const EVERGREEN_TINT = new THREE.Color(0.58, 0.7, 0.6);
@@ -17,9 +20,12 @@ export function isEvergreenTree(x: number, z: number) {
   return (h >>> 0) / 4294967296 < EVERGREEN_SHARE;
 }
 
-/** The base (mean of the lowest 0.3m) of every bark piece rising more than 2m from near the ground. */
-export function trunkBases(root: THREE.Object3D) {
-  const bases: THREE.Vector2[] = [];
+/** A connected piece of the bark: one exported branch curve, with its vertices in world space. */
+type BarkPiece = { mesh: THREE.Mesh; world: Float32Array; vertices: number[]; low: number; high: number };
+
+/** Every connected piece of the `Tree bark` meshes (each exported branch curve is one piece). */
+function barkPieces(root: THREE.Object3D) {
+  const found: BarkPiece[] = [];
   const p = new THREE.Vector3();
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || Array.isArray(object.material) || !/tree bark/i.test(object.material.name))
@@ -56,19 +62,116 @@ export function trunkBases(root: THREE.Object3D) {
         low = Math.min(low, world[i * 3 + 1]);
         high = Math.max(high, world[i * 3 + 1]);
       }
-      if (low > 0.6 || high - low < 2) continue;
-      const base = new THREE.Vector2();
-      let n = 0;
-      for (const i of vertices)
-        if (world[i * 3 + 1] < low + 0.3) {
-          base.x += world[i * 3];
-          base.y += world[i * 3 + 2];
-          n++;
-        }
-      bases.push(base.divideScalar(n));
+      found.push({ mesh: object, world, vertices, low, high });
     }
   });
-  return bases;
+  return found;
+}
+
+const isTrunk = (piece: BarkPiece) => piece.low <= 0.6 && piece.high - piece.low >= 2;
+
+/** The mean position across the ground of a piece's vertices from `low` up to below `high`. */
+function meanAcross(piece: BarkPiece, low: number, high: number) {
+  const mean = new THREE.Vector2();
+  let n = 0;
+  for (const i of piece.vertices) {
+    const y = piece.world[i * 3 + 1];
+    if (y < low || y >= high) continue;
+    mean.x += piece.world[i * 3];
+    mean.y += piece.world[i * 3 + 2];
+    n++;
+  }
+  return n ? mean.divideScalar(n) : null;
+}
+
+/** The base (mean of the lowest 0.3m) of every bark piece rising more than 2m from near the ground. */
+export function trunkBases(root: THREE.Object3D) {
+  return barkPieces(root)
+    .filter(isTrunk)
+    .map((piece) => meanAcross(piece, -Infinity, piece.low + 0.3)!);
+}
+
+/** Trunk pieces whose bases are nearer than this (m) are one tree. */
+export const TREE_GROUP = 1.3;
+
+/**
+ * The woodland's trees: its trunk pieces, their bases, the piece each belongs to as a tree (`owner`,
+ * the tallest piece within `TREE_GROUP` of it, chained) and whether that tree is evergreen. Many
+ * trees were exported as a tall trunk with lower pieces beside it (a 9.7m trunk had three of 2–2.6m
+ * within 0.6m); chosen piece by piece, a tree kept a green fragment of its crown in winter.
+ */
+function woodlandTrees(root: THREE.Object3D) {
+  const bark = barkPieces(root);
+  const pieces = bark.filter(isTrunk);
+  const bases = pieces.map((piece) => meanAcross(piece, -Infinity, piece.low + 0.3)!);
+  const parent = pieces.map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  for (let i = 0; i < pieces.length; i++)
+    for (let j = i + 1; j < pieces.length; j++)
+      if (bases[i].distanceTo(bases[j]) < TREE_GROUP) parent[find(j)] = find(i);
+  const tallest = new Map<number, number>();
+  pieces.forEach((piece, i) => {
+    const group = find(i);
+    const best = tallest.get(group);
+    if (best === undefined || piece.high > pieces[best].high) tallest.set(group, i);
+  });
+  const owner = pieces.map((_, i) => tallest.get(find(i))!);
+  const chosen = owner.map((tree) => isEvergreenTree(bases[tree].x, bases[tree].y));
+  const axes = pieces.map(trunkAxis);
+  const cells = new Map<string, number[]>();
+  const cellOf = (x: number, z: number) => `${Math.floor(x / 5)},${Math.floor(z / 5)}`;
+  bases.forEach((base, i) => {
+    const key = cellOf(base.x, base.y);
+    cells.set(key, [...(cells.get(key) ?? []), i]);
+  });
+  const at = new THREE.Vector2();
+  const ground = new THREE.Vector2();
+  /**
+   * The tree (its `owner` piece) of a point in a crown, or -1: the trunk piece nearest across the
+   * ground at the point's height, counting the height above the piece's top too, within 5m across.
+   * By the ground alone, the high cards of a tall tree went to a 3m piece 2m beside it, and stood
+   * as a green column beside the bare trunk in winter.
+   */
+  const treeOf = (point: THREE.Vector3) => {
+    let nearest = -1;
+    let best = Infinity;
+    const [cx, cz] = [Math.floor(point.x / 5), Math.floor(point.z / 5)];
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dz = -1; dz <= 1; dz++)
+        for (const i of cells.get(`${cx + dx},${cz + dz}`) ?? []) {
+          const across = axes[i](point.y, at).distanceToSquared(ground.set(point.x, point.z));
+          if (across >= 25) continue;
+          const d = across + Math.max(0, point.y - pieces[i].high) ** 2;
+          if (d < best) [best, nearest] = [d, i];
+        }
+    return nearest < 0 ? -1 : owner[nearest];
+  };
+  return { bark, pieces, owner, chosen, axes, treeOf };
+}
+
+/**
+ * A trunk's axis across the ground by height: the mean of its vertices in 0.5m steps, between the
+ * steps' middles linearly and held past the lowest and highest.
+ */
+function trunkAxis(piece: BarkPiece) {
+  const heights: number[] = [];
+  const centers: THREE.Vector2[] = [];
+  for (let low = piece.low; low < piece.high; low += 0.5) {
+    const mean = meanAcross(piece, low, low + 0.5);
+    if (!mean) continue;
+    heights.push(Math.min(low + 0.25, (low + piece.high) / 2));
+    centers.push(mean);
+  }
+  return (y: number, out: THREE.Vector2) => {
+    if (y <= heights[0]) return out.copy(centers[0]);
+    for (let k = 1; k < heights.length; k++)
+      if (y <= heights[k])
+        return out.lerpVectors(centers[k - 1], centers[k], (y - heights[k - 1]) / (heights[k] - heights[k - 1]));
+    return out.copy(centers[centers.length - 1]);
+  };
 }
 
 /**
@@ -100,14 +203,16 @@ export function trunkFinder(trunks: THREE.Vector2[]) {
  * Not in the source: the evergreen crowns' cone. The woodland's trees all carry their cards as a
  * broadleaf crown high on a bare stem, so the evergreen share read as summer broadleaf trees in the
  * snow even with the needle mask. The cone starts `BASE` of the way up (at least `LOW` above the
- * ground), reaches `TIP` past the highest card, and is `SLENDER` times its height across at the
+ * ground), reaches `TIP` past the highest card or `TRUNK_COVER` past the trunk's top (a trunk taller
+ * than its cards stood bare above the crown), and is `SLENDER` times its height across at the
  * base (clamped to `RADIUS`); `JITTER` frays its outline card by card. The cards shrink to `CARD`
  * of their size at the base and `CARD_TIP` at the tip: at full size the near trees' needle sprays
  * still blurred into broad leaves, and even cards up the cone left a blunt tuft at its top. Whorls
  * every `TIER` meters reach out fully and their branches shorten by `TIER_DEPTH` up to the next. Each
  * card turns `FACE` of the way to face out of the cone, raised `RAISE` (± `RAISE_JITTER`) rad toward
  * the sky: with their tilts kept the cards met the eye edge-on as often as not, and a near
- * tree read as a column of loose leaves with the sky between them.
+ * tree read as a column of loose leaves with the sky between them. The cone follows the trunk's
+ * axis up (trunks lean up to 1.2m), and `BRANCH_*` fit the branches into it (fitEvergreenBranches).
  */
 export const EVERGREEN_CONE = {
   BASE: 0.3,
@@ -123,6 +228,11 @@ export const EVERGREEN_CONE = {
   FACE: 0.8,
   RAISE: 0.45,
   RAISE_JITTER: 0.25,
+  TRUNK_COVER: 0.3,
+  BRANCH_TOUCH: 0.4,
+  BRANCH_FIT: 0.8,
+  BRANCH_STUB: 0.35,
+  BRANCH_MIN: 0.08,
 };
 
 const cardHash = (x: number, z: number) => {
@@ -131,20 +241,97 @@ const cardHash = (x: number, z: number) => {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
 
+/** An evergreen tree's cone: its trunk's axis by height, its base and tip heights and base radius. */
+type Cone = {
+  axis: (y: number, out: THREE.Vector2) => THREE.Vector2;
+  top: number;
+  bottom: number;
+  radius: number;
+};
+
+/**
+ * Not in the source: shortens the evergreen trees' branches into their cones. The woodland's bare
+ * branches reach up to 3.9m from the trunk (half past 1.15m) and stood out of the cone of needles as
+ * a deciduous tree's in winter. A branch piece belongs to the nearest trunk's tree when it touches
+ * that trunk's axis (within `BRANCH_TOUCH`); it scales about the point nearest the axis until every
+ * vertex is within `BRANCH_FIT` of the cone's radius at its height, or `BRANCH_STUB` below the cone.
+ * Returns the number of branches shortened.
+ */
+function fitEvergreenBranches(bark: BarkPiece[], treeOf: (point: THREE.Vector3) => number, cones: Map<number, Cone>) {
+  const at = new THREE.Vector2();
+  const point = new THREE.Vector3();
+  const anchor = new THREE.Vector3();
+  const toLocal = new THREE.Matrix4();
+  const changed = new Set<THREE.Mesh>();
+  let shortened = 0;
+  for (const piece of bark) {
+    if (isTrunk(piece)) continue;
+    const { world, vertices } = piece;
+    point.set(0, 0, 0);
+    for (const i of vertices) point.add(anchor.fromArray(world, i * 3));
+    const cone = cones.get(treeOf(point.divideScalar(vertices.length)));
+    if (!cone) continue;
+    const allowed = (y: number) => {
+      const t = (y - cone.bottom) / (cone.top - cone.bottom);
+      if (t < 0) return EVERGREEN_CONE.BRANCH_STUB;
+      return (cone.radius * (1 - Math.min(t, 1)) + 0.15) * EVERGREEN_CONE.BRANCH_FIT;
+    };
+    let nearest = Infinity;
+    let root = -1;
+    let scale = 1;
+    for (const i of vertices) {
+      const y = world[i * 3 + 1];
+      cone.axis(y, at);
+      const d = Math.hypot(world[i * 3] - at.x, world[i * 3 + 2] - at.y);
+      if (d < nearest) [nearest, root] = [d, i];
+    }
+    if (nearest > EVERGREEN_CONE.BRANCH_TOUCH) continue;
+    anchor.fromArray(world, root * 3);
+    for (const i of vertices) {
+      const y = world[i * 3 + 1];
+      cone.axis(y, at);
+      const reach = Math.hypot(world[i * 3] - at.x, world[i * 3 + 2] - at.y);
+      const out = reach - nearest;
+      if (out > 1e-3) scale = Math.min(scale, Math.max(allowed(y) - nearest, 0) / out);
+    }
+    scale = Math.max(scale, EVERGREEN_CONE.BRANCH_MIN);
+    if (scale >= 1) continue;
+    shortened++;
+    const { mesh } = piece;
+    const position = mesh.geometry.attributes.position as THREE.BufferAttribute;
+    toLocal.copy(mesh.matrixWorld).invert();
+    for (const i of vertices) {
+      point
+        .fromArray(world, i * 3)
+        .sub(anchor)
+        .multiplyScalar(scale)
+        .add(anchor);
+      point.toArray(world, i * 3);
+      point.applyMatrix4(toLocal);
+      position.setXYZ(i, point.x, point.y, point.z);
+    }
+    changed.add(mesh);
+  }
+  for (const mesh of changed) {
+    mesh.geometry.attributes.position.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  }
+  return shortened;
+}
+
 /**
  * Moves the cards of the evergreen trees (`isEvergreenTree`) into a slender tiered cone around
  * their trunk, keeping each card's bearing from the trunk and turning it mostly to face out. Cards
  * go up the cone by their height's rank in the tree, denser low where the cone is wider, and out by
  * their distance's rank, mostly toward the surface where they make the outline. Call before
  * roundWoodlandCrowns, so the crown normals and the forest floor's footprints follow the cone.
- * Returns the number of cards moved.
+ * Returns the numbers of cards moved and of branches shortened (fitEvergreenBranches).
  */
 export function shapeEvergreenCones(root: THREE.Object3D) {
   root.updateMatrixWorld(true);
-  const trunks = trunkBases(root);
-  const chosen = trunks.map((base) => isEvergreenTree(base.x, base.y));
-  if (!chosen.some(Boolean)) return 0;
-  const nearestTrunk = trunkFinder(trunks);
+  const { bark, pieces: trunkPieces, chosen, axes, treeOf } = woodlandTrees(root);
+  if (!chosen.some(Boolean)) return { cards: 0, branches: 0 };
   const cards: { mesh: THREE.Mesh; first: number; center: THREE.Vector3; tree: number }[] = [];
   const local = new THREE.Vector3();
   root.traverse((object) => {
@@ -161,8 +348,11 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
       const center = new THREE.Vector3();
       for (let k = t; k < t + 6; k++) center.add(local.fromBufferAttribute(position, index.getX(k)));
       center.multiplyScalar(1 / 6).applyMatrix4(object.matrixWorld);
-      const [tree, best] = nearestTrunk(center.x, center.z);
-      if (tree >= 0 && best < 25 && chosen[tree]) cards.push({ mesh: object, first: t, center, tree });
+      const tree = treeOf(center);
+      if (tree < 0 || !chosen[tree]) continue;
+      cards.push({ mesh: object, first: t, center, tree });
+      // splitEvergreenWoodland moves these cards whatever trunk they end up nearest.
+      ((object.userData.suiEvergreenCards ??= new Set<number>()) as Set<number>).add(t);
     }
   });
   const byTree = new Map<number, typeof cards>();
@@ -178,16 +368,24 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
   const full = new THREE.Quaternion();
   const toWorld = new THREE.Matrix3();
   const toNormal = new THREE.Matrix3();
+  const axisPoint = new THREE.Vector2();
+  const cones = new Map<number, Cone>();
   for (const [tree, list] of byTree) {
-    const { x, y: z } = trunks[tree];
-    const distance = (c: (typeof list)[number]) => Math.hypot(c.center.x - x, c.center.z - z);
-    const top = Math.max(...list.map((c) => c.center.y)) + EVERGREEN_CONE.TIP;
+    const axis = axes[tree];
+    const across = (c: (typeof list)[number]) => axis(c.center.y, new THREE.Vector2());
+    const distance = (c: (typeof list)[number]) => across(c).distanceTo(axisPoint.set(c.center.x, c.center.z));
+    // Over the trunk's tip too, which otherwise stood bare above the crown.
+    const top = Math.max(
+      Math.max(...list.map((c) => c.center.y)) + EVERGREEN_CONE.TIP,
+      trunkPieces[tree].high + EVERGREEN_CONE.TRUNK_COVER,
+    );
     const bottom = Math.max(EVERGREEN_CONE.LOW, top * EVERGREEN_CONE.BASE);
     const [low, high] = EVERGREEN_CONE.RADIUS;
     const radius = THREE.MathUtils.clamp((top - bottom) * EVERGREEN_CONE.SLENDER, low, high);
     const heightRank = new Map([...list].sort((a, b) => a.center.y - b.center.y).map((c, i) => [c, i]));
     const outRank = new Map([...list].sort((a, b) => distance(a) - distance(b)).map((c, i) => [c, i]));
     const last = Math.max(1, list.length - 1);
+    cones.set(tree, { axis, top, bottom, radius });
     for (const card of list) {
       // Cone surface area by height falls as (1 − t): the inverse of its share up to t.
       const t = 1 - Math.sqrt(1 - heightRank.get(card)! / last);
@@ -197,7 +395,10 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
       const height = t * (top - bottom);
       const whorl = 1 - EVERGREEN_CONE.TIER_DEPTH * ((height / EVERGREEN_CONE.TIER) % 1);
       const reach = (radius * (1 - t) + 0.15) * depth * fray * whorl;
-      const bearing = Math.atan2(card.center.z - z, card.center.x - x);
+      const from = across(card);
+      const bearing = Math.atan2(card.center.z - from.y, card.center.x - from.x);
+      // Around the trunk's axis at the card's new height, so a leaning trunk keeps its crown.
+      const { x, y: z } = axis(bottom + height, axisPoint);
       target.set(x + Math.cos(bearing) * reach, bottom + height, z + Math.sin(bearing) * reach);
       const { index } = card.mesh.geometry;
       const position = card.mesh.geometry.attributes.position as THREE.BufferAttribute;
@@ -244,7 +445,7 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
     mesh.geometry.computeBoundingBox();
     mesh.geometry.computeBoundingSphere();
   }
-  return cards.length;
+  return { cards: cards.length, branches: fitEvergreenBranches(bark, treeOf, cones) };
 }
 
 /** The listed vertices and the triangles among them, as a compact indexed geometry. */
@@ -277,10 +478,8 @@ function subset(geometry: THREE.BufferGeometry, vertices: number[], triangles: n
  */
 export function splitEvergreenWoodland(root: THREE.Object3D) {
   root.updateMatrixWorld(true);
-  const trunks = trunkBases(root);
-  const chosen = trunks.map((base) => isEvergreenTree(base.x, base.y));
+  const { owner, chosen, treeOf } = woodlandTrees(root);
   if (!chosen.some(Boolean)) return 0;
-  const nearestTrunk = trunkFinder(trunks);
   const meshes: THREE.Mesh[] = [];
   root.traverse((object) => {
     if (
@@ -303,14 +502,15 @@ export function splitEvergreenWoodland(root: THREE.Object3D) {
     // Cards are four-vertex islands written two triangles at a time. 1 keeps a vertex, 2 moves it.
     const side = new Uint8Array(position.count);
     let shared = false;
+    const marked = mesh.userData.suiEvergreenCards as Set<number> | undefined;
     for (let t = 0; t < index.count; t += 6) {
       // The mean of the six corners is near enough the card's center to pick its tree.
       p.set(0, 0, 0);
       for (let k = t; k < t + 6; k++) p.add(local.fromBufferAttribute(position, corners[k]));
       p.multiplyScalar(1 / 6).applyMatrix4(mesh.matrixWorld);
-      const [nearest, best] = nearestTrunk(p.x, p.z);
       // Crowns reach a few meters around their trunk; farther cards stay with the deciduous trees.
-      const moved = best < 25 && chosen[nearest];
+      const tree = marked ? -1 : treeOf(p);
+      const moved = marked ? marked.has(t) : tree >= 0 && chosen[tree];
       const target = moved ? move : keep;
       for (let k = t; k < t + 6; k++) {
         const vertex = corners[k];
@@ -321,6 +521,7 @@ export function splitEvergreenWoodland(root: THREE.Object3D) {
         target.triangles.push(vertex);
       }
     }
+    delete mesh.userData.suiEvergreenCards;
     // A vertex shared by cards on both sides would make broken islands; keep such meshes whole.
     if (!move.triangles.length || shared) continue;
     const material = mesh.material as THREE.MeshStandardMaterial;
@@ -339,5 +540,5 @@ export function splitEvergreenWoodland(root: THREE.Object3D) {
     geometry.dispose();
   }
   root.updateMatrixWorld(true);
-  return chosen.filter(Boolean).length;
+  return new Set(owner.filter((_, i) => chosen[i])).size;
 }

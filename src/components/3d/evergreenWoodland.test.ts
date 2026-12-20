@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { EVERGREEN_CONE, isEvergreenTree, shapeEvergreenCones, splitEvergreenWoodland } from './evergreenWoodland';
+import {
+  EVERGREEN_CONE,
+  isEvergreenTree,
+  shapeEvergreenCones,
+  splitEvergreenWoodland,
+  TREE_GROUP,
+} from './evergreenWoodland';
 import { createSeasonColors } from './season';
 
 /** Leaf cards (two triangles over four vertices each) around a trunk, in the crown. */
@@ -73,14 +79,15 @@ describe('evergreen woodland', () => {
   it('gathers the evergreen cards into a slender cone and leaves the deciduous cards in place', () => {
     const { root, leaves, evergreen, deciduous } = woodland();
     const before = Float32Array.from(leaves.geometry.attributes.position.array);
-    expect(shapeEvergreenCones(root)).toBe(12);
+    expect(shapeEvergreenCones(root)).toEqual({ cards: 12, branches: 0 });
     const position = leaves.geometry.attributes.position;
     const centers = Array.from({ length: 20 }, (_, card) => {
       const center = new THREE.Vector3();
       for (let k = 0; k < 4; k++) center.add(new THREE.Vector3().fromBufferAttribute(position, card * 4 + k));
       return center.multiplyScalar(1 / 4);
     });
-    const top = 3.1 + EVERGREEN_CONE.TIP;
+    // Over the 4m trunk's tip, higher than the highest card's 3.1m + TIP.
+    const top = 4 + EVERGREEN_CONE.TRUNK_COVER;
     const bottom = Math.max(EVERGREEN_CONE.LOW, top * EVERGREEN_CONE.BASE);
     const radius = THREE.MathUtils.clamp((top - bottom) * EVERGREEN_CONE.SLENDER, ...EVERGREEN_CONE.RADIUS);
     const cone = centers.slice(0, 12);
@@ -109,6 +116,87 @@ describe('evergreen woodland', () => {
     // The deciduous tree's cards did not move.
     expect(Array.from(position.array.slice(12 * 12))).toEqual(Array.from(before.slice(12 * 12)));
     for (const c of centers.slice(12)) expect(Math.hypot(c.x - deciduous, c.z)).toBeLessThan(1.7);
+  });
+
+  it('chooses a tree whole, with the lower trunk pieces beside its tallest', () => {
+    // A tall trunk chosen evergreen and a lower piece beside it that would be chosen deciduous alone.
+    const spots = Array.from({ length: 400 }, (_, i) => i * 7.3 + 0.03);
+    const tall = spots.find((x) => isEvergreenTree(x, 0) && !isEvergreenTree(x + 0.5, 0))!;
+    expect(0.5).toBeLessThan(TREE_GROUP);
+    const root = new THREE.Group();
+    const trunks = mergeGeometries([
+      new THREE.CylinderGeometry(0.1, 0.15, 8).translate(tall, 4, 0),
+      new THREE.CylinderGeometry(0.05, 0.08, 2.5).translate(tall + 0.5, 1.25, 0),
+    ]);
+    root.add(new THREE.Mesh(trunks, new THREE.MeshStandardMaterial({ name: 'Tree bark' })));
+    const leaf = new THREE.MeshStandardMaterial({ name: 'V6 woodland leaf 2 card' });
+    // Cards around the lower piece, nearer it than the tall trunk across the ground.
+    const leaves = new THREE.Mesh(cards(tall + 1.2, 0, 10), leaf);
+    leaves.name = 'V6 clustered tree leaves';
+    root.add(leaves);
+    expect(splitEvergreenWoodland(root)).toBe(1);
+    expect((root.getObjectByName('V6 clustered tree leaves evergreen') as THREE.Mesh).geometry.index!.count).toBe(60);
+  });
+
+  it("gives a tall tree's high cards to it, not to a low trunk nearer across the ground", () => {
+    const spots = Array.from({ length: 400 }, (_, i) => i * 7.3 + 0.03);
+    // A deciduous tall trunk and an evergreen 2.5m trunk 4m beside it.
+    const tall = spots.find((x) => !isEvergreenTree(x, 0) && isEvergreenTree(x + 4, 0))!;
+    const root = new THREE.Group();
+    const trunks = mergeGeometries([
+      new THREE.CylinderGeometry(0.1, 0.15, 9).translate(tall, 4.5, 0),
+      new THREE.CylinderGeometry(0.05, 0.08, 2.5).translate(tall + 4, 1.25, 0),
+    ]);
+    root.add(new THREE.Mesh(trunks, new THREE.MeshStandardMaterial({ name: 'Tree bark' })));
+    const leaf = new THREE.MeshStandardMaterial({ name: 'V6 woodland leaf 2 card' });
+    // A card 7.1m up, 1.4m from the low trunk across the ground and 2.6m from the tall one, and the
+    // low trunk's own cards at 1.6m.
+    const high = cards(tall + 2.6 - 1.5, 0, 1).translate(0, 4, 0);
+    const low = cards(tall + 4, 0, 6).translate(0, -1.5, 0);
+    const leaves = new THREE.Mesh(mergeGeometries([high, low]), leaf);
+    leaves.name = 'V6 clustered tree leaves';
+    root.add(leaves);
+    expect(shapeEvergreenCones(root).cards).toBe(6);
+    expect(splitEvergreenWoodland(root)).toBe(1);
+    expect((root.getObjectByName('V6 clustered tree leaves evergreen') as THREE.Mesh).geometry.index!.count).toBe(36);
+    expect(leaves.geometry.index!.count).toBe(6);
+  });
+
+  it('raises the cone along a leaning trunk and shortens its branches into the cone', () => {
+    const spots = Array.from({ length: 400 }, (_, i) => i * 7.3 + 0.03);
+    const x = spots.find((s) => isEvergreenTree(s, 0))!;
+    const root = new THREE.Group();
+    // A trunk leaning 1m toward +z over 8m, and a 3m branch from it at 5m toward +x.
+    const trunk = new THREE.CylinderGeometry(0.1, 0.15, 8, 8, 16).translate(0, 4, 0);
+    trunk.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0, 1 / 8, 0, 0)).translate(x, 0, 0);
+    const branch = new THREE.CylinderGeometry(0.03, 0.05, 3, 8, 1, true)
+      .rotateZ(-Math.PI / 2)
+      .translate(x + 1.5, 5, 5 / 8);
+    const bark = new THREE.Mesh(
+      mergeGeometries([trunk, branch]),
+      new THREE.MeshStandardMaterial({ name: 'Tree bark' }),
+    );
+    root.add(bark);
+    const leaf = new THREE.MeshStandardMaterial({ name: 'V6 woodland leaf 2 card' });
+    const leaves = new THREE.Mesh(cards(x, 0, 24).translate(0, 4, 0.9), leaf);
+    root.add(leaves);
+    expect(shapeEvergreenCones(root)).toEqual({ cards: 24, branches: 1 });
+    // Each card stays around the trunk at its own height.
+    const position = leaves.geometry.attributes.position;
+    for (let card = 0; card < 24; card++) {
+      const c = new THREE.Vector3();
+      for (let k = 0; k < 4; k++) c.add(new THREE.Vector3().fromBufferAttribute(position, card * 4 + k));
+      c.multiplyScalar(1 / 4);
+      expect(Math.hypot(c.x - x, c.z - c.y / 8)).toBeLessThan(EVERGREEN_CONE.RADIUS[1] * (1 + EVERGREEN_CONE.JITTER));
+    }
+    // The branch reaches no farther than the cone at its height, from where it leaves the trunk.
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    const positions = bark.geometry.attributes.position;
+    for (let i = trunk.attributes.position.count; i < positions.count; i++)
+      box.expandByPoint(p.fromBufferAttribute(positions, i));
+    expect(box.max.x - x).toBeLessThan(EVERGREEN_CONE.RADIUS[1] * EVERGREEN_CONE.BRANCH_FIT + 0.2);
+    expect(box.max.x - x).toBeGreaterThan(0.3);
   });
 
   it('leaves a woodland without trunks unchanged', () => {
