@@ -2,7 +2,15 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
 import { patchSurfaceDetailShader } from './surfaceDetails';
-import { markTowelEnds, repairTowels, TOWEL_REPAIR, TOWEL_STRIPES, TOWEL_STRIPES_GLSL } from './towelStripes';
+import {
+  markTowelEnds,
+  PILLOW_STRIPES,
+  PILLOW_STRIPES_GLSL,
+  repairTowels,
+  TOWEL_REPAIR,
+  TOWEL_STRIPES,
+  TOWEL_STRIPES_GLSL,
+} from './towelStripes';
 
 /** A towel of `length`×`width` m on the ground, turned by `angle` about y around (cx, cz). */
 function towel(length: number, width: number, angle: number, cx: number, cz: number) {
@@ -75,5 +83,19 @@ describe('towel stripes', () => {
     const edges = TOWEL_STRIPES.bands.flat();
     for (let i = 1; i < edges.length; i++) expect(edges[i]).toBeGreaterThan(edges[i - 1]);
     expect(edges[edges.length - 1]).toBeLessThan(0.3);
+  });
+
+  it('gives the pillows a thin piped border at each end, not the towels stripes', () => {
+    const shader = {
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    patchSurfaceDetailShader(shader, 'towel');
+    expect(shader.fragmentShader).toContain(PILLOW_STRIPES_GLSL);
+    expect(PILLOW_STRIPES_GLSL).toContain('#ifdef SUI_PILLOW_STRIPES');
+    expect(PILLOW_STRIPES_GLSL).toContain('fwidth(suiEnd)');
+    // One band, well inside a pillow's half length (about 0.55 m long).
+    expect(PILLOW_STRIPES.bands).toHaveLength(1);
+    expect(PILLOW_STRIPES.bands[0][1]).toBeLessThan(0.1);
   });
 });

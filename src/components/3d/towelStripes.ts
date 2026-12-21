@@ -16,6 +16,19 @@ export const TOWEL_STRIPES = {
   color: [0.22, 0.29, 0.44],
 } as const;
 
+/**
+ * Not in the source: a fine piped border on the loungers' linen pillows. The pillows take the
+ * towels' tint and creases but stayed plain, so the head end of each lounger read as a bare
+ * cushion. One thin band at each end (distance from the nearer end, as for the towels) in a
+ * slightly darker oatmeal, not the towels' blue-grey: a border, not stripes. The pillows are
+ * about 0.55 m long, so the band stays well inside their half length.
+ */
+export const PILLOW_STRIPES = {
+  material: 'V6 | fine soft linen',
+  bands: [[0.015, 0.045]],
+  color: [0.82, 0.78, 0.7],
+} as const;
+
 /** Vertices closer than this (m) are one point when finding the separate towels. */
 const WELD = 0.001;
 
@@ -167,20 +180,28 @@ export function repairTowels(geometry: THREE.BufferGeometry): number {
   return lowered;
 }
 
-/** The bands' coverage of the pixel's footprint along the towel (box-filtered: no shimmer). */
-export const TOWEL_STRIPES_GLSL = /* glsl */ `
-#ifdef SUI_TOWEL_STRIPES
+/** The bands' coverage of the pixel's footprint along the cloth (box-filtered: no shimmer). */
+function stripesGLSL(
+  define: string,
+  stripes: { bands: readonly (readonly [number, number])[]; color: readonly [number, number, number] },
+) {
+  return /* glsl */ `
+#ifdef ${define}
   {
     float suiEnd = vSuiTowelEnd;
     float suiEndWidth = max(fwidth(suiEnd), 1e-4);
     float suiBands = 0.0;
-${TOWEL_STRIPES.bands
+${stripes.bands
   .map(
     ([from, to]) =>
       `    suiBands += clamp((min(${to.toFixed(3)}, suiEnd + 0.5 * suiEndWidth) - max(${from.toFixed(3)}, suiEnd - 0.5 * suiEndWidth)) / suiEndWidth, 0.0, 1.0);`,
   )
   .join('\n')}
-    diffuseColor.rgb *= mix(vec3(1.0), vec3(${TOWEL_STRIPES.color.map((v) => v.toFixed(2)).join(', ')}), min(suiBands, 1.0));
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(${stripes.color.map((v) => v.toFixed(2)).join(', ')}), min(suiBands, 1.0));
   }
 #endif
 `;
+}
+
+export const TOWEL_STRIPES_GLSL = stripesGLSL('SUI_TOWEL_STRIPES', TOWEL_STRIPES);
+export const PILLOW_STRIPES_GLSL = stripesGLSL('SUI_PILLOW_STRIPES', PILLOW_STRIPES);
