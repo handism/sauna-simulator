@@ -4,7 +4,7 @@ import { raiseFernFronds, shapeFernLeaflets } from './fernShape';
 import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { MAPLE_LEANING, MAPLE_LEANING_MAX, roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
 import { applySurfaceDetails, surfaceDetailOf, type SurfaceDetail } from './surfaceDetails';
-import { markTowelEnds, repairTowels, TOWEL_STRIPES } from './towelStripes';
+import { markTowelEnds, PILLOW_STRIPES, repairTowels, TOWEL_STRIPES } from './towelStripes';
 import { broadenWoodlandCards } from './woodlandCrowns';
 import { INTERIOR_BOX, WATER_BOX, shadeStovePile } from './interiorLights';
 import { applyFoliage, isFoliageMaterial } from './foliage';
@@ -254,6 +254,13 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
       if (marked) repairTowels(object.geometry);
       if (marked || object.geometry.getAttribute('suiTowelEnd'))
         for (const material of materials) material.defines = { ...material.defines, SUI_TOWEL_STRIPES: '' };
+    }
+    // The loungers' pillows take a piped border (towelStripes.ts): end distances only, no repair,
+    // as a pillow is a puffy cushion, not a thin shell.
+    if (materials.every((material) => material.name === PILLOW_STRIPES.material)) {
+      const marked = markTowelEnds(object.geometry);
+      if (marked || object.geometry.getAttribute('suiTowelEnd'))
+        for (const material of materials) material.defines = { ...material.defines, SUI_PILLOW_STRIPES: '' };
     }
     for (const material of materials) {
       shadeStovePile(material);
