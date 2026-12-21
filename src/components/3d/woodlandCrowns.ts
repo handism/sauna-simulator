@@ -148,9 +148,12 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: r
     if (normal.lengthSq() < 1e-12) continue;
     normal.normalize();
     const size = Math.max(a.distanceTo(b), b.distanceTo(c), a.distanceTo(c));
-    // The crown normals already point out of the tree's rounded envelope. Guide the
-    // existing copy toward its interior, connecting branch tufts rather than scattering
-    // another isolated tuft outward. Keep a little tangential variation and the same reach.
+    // The crown normals already point out of the tree's rounded envelope. Guide the first
+    // copy toward its interior, connecting branch tufts rather than scattering another
+    // isolated tuft outward, and the second copy outward, so a card at the crown's rim
+    // keeps a companion on the sky side instead of standing alone as a small evening
+    // silhouette (docs/3d-qa/woodland-crown-cards/: the small chunks left at the rim).
+    // Keep a little tangential variation and the same reach.
     inward.set(0, 0, 0);
     if (shadingNormal) for (const i of vertices) inward.sub(point.fromBufferAttribute(shadingNormal, i));
     inward.normalize();
@@ -168,7 +171,11 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: r
       offset.copy(axis).applyAxisAngle(normal, random(salt + 2) * Math.PI * 2);
       const reach = (size / CROWN_PIECE_SCALE) * (0.5 + random(salt + 3) * 0.2);
       scatter.copy(offset).multiplyScalar(reach);
-      if (inward.lengthSq() > 0) offset.multiplyScalar(0.3).addScaledVector(inward, 0.7).normalize();
+      if (inward.lengthSq() > 0)
+        offset
+          .multiplyScalar(0.3)
+          .addScaledVector(inward, copy === 0 ? 0.7 : -0.7)
+          .normalize();
       offset.multiplyScalar(reach);
       const shrink = 0.85 + random(salt + 4) * 0.25;
       // Only nearby cards need the conservative building check. A rotated copy reaches
