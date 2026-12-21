@@ -105,6 +105,28 @@ describe('woodland crown cards', () => {
     geometry.dispose();
   });
 
+  it('guides the second copy outward, at the same reach, so rim cards keep a sky-side companion', () => {
+    const geometry = new THREE.PlaneGeometry(2, 2).translate(4, 5, 0);
+    const normals = geometry.attributes.normal;
+    for (let i = 0; i < normals.count; i++) normals.setXYZ(i, 1, 0, 0);
+    broadenWoodlandCards(geometry);
+    const p = geometry.attributes.position;
+    const center = (start: number) => {
+      const sum = new THREE.Vector3();
+      for (let i = start; i < start + 4; i++) sum.add(new THREE.Vector3().fromBufferAttribute(p, i));
+      return sum.multiplyScalar(0.25);
+    };
+    const anchor = new THREE.Vector3(4, 5, 0);
+    const direction = center(8).sub(anchor);
+    expect(direction.clone().normalize().x).toBeGreaterThan(0.9);
+    const size = new THREE.Vector3()
+      .fromBufferAttribute(p, 0)
+      .distanceTo(new THREE.Vector3().fromBufferAttribute(p, 3));
+    expect(direction.length() / size).toBeGreaterThanOrEqual(0.5 / CROWN_PIECE_SCALE - 1e-6);
+    expect(direction.length() / size).toBeLessThanOrEqual(0.7 / CROWN_PIECE_SCALE + 1e-6);
+    geometry.dispose();
+  });
+
   it('keeps the old scatter when an inward copy would overlap the protected room', () => {
     const make = (normalX: number) => {
       const geometry = new THREE.PlaneGeometry(2, 2).translate(4, 5, 0);
@@ -122,8 +144,13 @@ describe('woodland crown cards', () => {
     broadenWoodlandCards(protectedCard, [bounds]);
     const oldScatter = make(0); // No normal direction: the original random placement.
     broadenWoodlandCards(oldScatter);
-    expect(Array.from(protectedCard.attributes.position.array)).toEqual(
-      Array.from(oldScatter.attributes.position.array),
+    // Only the first (inward) copy falls back to the scatter; the second copy is guided
+    // outward, away from the protected room, so it keeps its outward placement.
+    expect(Array.from(protectedCard.attributes.position.array.slice(12, 24))).toEqual(
+      Array.from(oldScatter.attributes.position.array.slice(12, 24)),
+    );
+    expect(Array.from(protectedCard.attributes.position.array.slice(24))).not.toEqual(
+      Array.from(oldScatter.attributes.position.array.slice(24)),
     );
     expect(Array.from(inward.attributes.position.array)).not.toEqual(Array.from(oldScatter.attributes.position.array));
     for (const geometry of [inward, protectedCard, oldScatter]) geometry.dispose();
