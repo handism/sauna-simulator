@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
+  groundHeight,
   MEADOW_CELL,
   MEADOW_EXTENT,
   MEADOW_MATERIAL,
@@ -99,17 +100,18 @@ describe('meadow grass', () => {
     expect(grid.open[Math.floor(grid.size / 2) * grid.size + grid.size - 4]).toBe(1);
     expect(tuftDensity(5, 0)).toBe(0);
     expect(tuftDensity(0, 41)).toBe(0);
-    // Patches: dense in some places, a scatter of about a third of that in others (never bare lawn).
+    // Patches: dense in some places, over half of that in others (never bare lawn).
     const samples = Array.from({ length: 400 }, (_, i) =>
       tuftDensity(16 + (i % 20) * 0.6, 2 + Math.floor(i / 20) * 0.9),
     );
-    expect(Math.max(...samples)).toBeGreaterThan(2.5);
-    expect(Math.min(...samples)).toBeLessThan(1.2);
-    expect(Math.min(...samples)).toBeGreaterThan(0.8);
+    expect(Math.max(...samples)).toBeGreaterThan(8);
+    expect(Math.min(...samples)).toBeLessThan(5.5);
+    expect(Math.min(...samples)).toBeGreaterThan(4.5);
     const { geometry, blades } = meadowTufts(grid, seeded());
     const position = geometry.attributes.position;
     expect(blades).toBeGreaterThan(1000);
-    expect(position.count).toBe(blades * 9);
+    // One triangle a blade.
+    expect(position.count).toBe(blades * 3);
     let near = Infinity,
       far = 0,
       high = -Infinity;
@@ -119,11 +121,29 @@ describe('meadow grass', () => {
       far = Math.max(far, d);
       high = Math.max(high, position.getY(v));
     }
-    // From where the short blades thin out (8 m, less a tuft's spread), low enough to read as clumps.
-    expect(near).toBeGreaterThan(7.5);
+    // From where the short blades thin out (7 m, less a tuft's spread), low enough to read as clumps.
+    expect(near).toBeGreaterThan(6.5);
     expect(far).toBeLessThan(40.5);
     expect(high).toBeGreaterThan(0.2 + 0.2);
     expect(high).toBeLessThan(0.2 + 0.4);
+  });
+
+  it('roots every blade on a slope, not at its cell’s height', () => {
+    const slope = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2).rotateZ(Math.atan(0.4)),
+      new THREE.MeshStandardMaterial({ name: MEADOW_MATERIAL }),
+    );
+    slope.updateMatrixWorld(true);
+    const grid = meadowGrid([slope], [], TUFT_EXTENT, TUFT_CELL);
+    expect(groundHeight(grid, 10.1, 3.3, NaN)).toBeCloseTo(4.04, 3);
+    // Outside the grid, or beside a cell without ground: the fallback.
+    expect(groundHeight(grid, TUFT_EXTENT + 1, 0, 7)).toBe(7);
+    const position = meadowTufts(grid, seeded()).geometry.attributes.position;
+    for (let v = 0; v < position.count; v += 3 * 101) {
+      // The middle of the root's two corners, sunk 2 cm.
+      const x = (position.getX(v) + position.getX(v + 1)) / 2;
+      expect(position.getY(v)).toBeCloseTo(0.4 * x - 0.02, 2);
+    }
   });
 
   it('widens far tuft blades to keep about a pixel wide', () => {
@@ -132,7 +152,7 @@ describe('meadow grass', () => {
     const base = new THREE.Vector3(),
       side = new THREE.Vector3();
     // Each blade's first two vertices are the root's corners: its full width.
-    for (let v = 0; v < position.count; v += 9 * 53) {
+    for (let v = 0; v < position.count; v += 3 * 53) {
       base.fromBufferAttribute(position, v);
       side.fromBufferAttribute(position, v + 1);
       // The width follows the tuft's cell center, up to half a meter from the blade's root.
