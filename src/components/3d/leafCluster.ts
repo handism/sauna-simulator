@@ -19,7 +19,7 @@ export const LEAF_SPLIT = 12;
  * earlier mask's 64, where they were measured (docs/3d-qa/leaf-alpha-bias/ and before). Counted in
  * the finer mask's texels they set in at half the distance and closed the mid-ground crowns up.
  */
-const LEAF_FOOTPRINT_TEXELS = 64;
+export const LEAF_FOOTPRINT_TEXELS = 64;
 /**
  * Each mask leaf's own shade (not in the source), in the mask's red channel over 0–LEAF_SHADE_MAX:
  * `spread` either way of the mean per leaf, darker by `stalk` toward its stalk.
@@ -434,6 +434,18 @@ const RIM_GLSL = /* glsl */ `#ifdef SUI_IRRADIANCE
 
 export const ALPHA_TEST = '#include <alphatest_fragment>';
 export const ALPHA_MAP = '#include <alphamap_fragment>';
+/**
+ * The alpha that `suiLeafCoverage` turns into `coverage` where a pixel spans `footprint` texels, for a
+ * mask whose mips must keep their own mean coverage instead of being filled in (winterTwigs.ts).
+ */
+export function alphaForCoverage(coverage: number, footprint: number) {
+  if (coverage <= 0) return 0;
+  const ramp = LEAF_FAR_RAMP * THREE.MathUtils.smoothstep(footprint, 1, 2);
+  const cutoff = CUTOFF - LEAF_FAR_FILL * THREE.MathUtils.smoothstep(footprint, FILL_FROM, FILL_TO);
+  // The inverse of smoothstep.
+  const t = 0.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, coverage)) / 3);
+  return THREE.MathUtils.clamp(cutoff - ramp + 2 * ramp * t, 0, 1);
+}
 /** three's alphamap_fragment with the far bias (`suiLeafBias`). */
 export const LEAF_ALPHA_MAP = 'diffuseColor.a *= texture2D( alphaMap, vAlphaMapUv, suiLeafBias( vAlphaMapUv ) ).g;';
 /** The same in the lit pass, with the leaves' own shade (LEAF_SHADE) from the red channel. */

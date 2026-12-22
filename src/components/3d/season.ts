@@ -78,6 +78,8 @@ export function createSeasonColors() {
   const autumnGround = { value: 0 };
   const grounds = new Set<THREE.MeshStandardMaterial>();
   const flowers = new Map<THREE.Mesh, number>();
+  // The bare trees' twigs (winterTwigs.ts), by mesh with their number of cards.
+  const twigs = new Map<THREE.Mesh, number>();
   const leaves = new Map<THREE.Mesh, boolean>();
   const evergreens = new Map<THREE.MeshStandardMaterial, { summer: THREE.Color; winter: THREE.Color }>();
   const evergreenColor = (season: Season) => (season === 'winter' ? 'winter' : 'summer');
@@ -97,6 +99,11 @@ export function createSeasonColors() {
       for (const [mesh, flowersCount] of flowers) if (mesh.visible) count += flowersCount;
       return count;
     },
+    get twigCount() {
+      let count = 0;
+      for (const [mesh, cards] of twigs) if (mesh.visible) count += cards;
+      return count;
+    },
     get size() {
       return colors.size;
     },
@@ -106,6 +113,10 @@ export function createSeasonColors() {
         if (object.userData.suiSpringFlowers) {
           flowers.set(object, object.userData.suiSpringFlowers as number);
           object.visible = season === 'spring';
+        }
+        if (object.userData.suiWinterTwigs) {
+          twigs.set(object, object.userData.suiWinterTwigs as number);
+          object.visible = season === 'winter';
         }
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         if (materials.every((material) => autumnColor(material.name) !== null) && !leaves.has(object)) {
@@ -169,6 +180,13 @@ export function createSeasonColors() {
       autumnGround.value = autumn;
       for (const mesh of flowers.keys()) {
         const next = season === 'spring';
+        if (mesh.visible !== next) {
+          mesh.visible = next;
+          changed = true;
+        }
+      }
+      for (const mesh of twigs.keys()) {
+        const next = season === 'winter';
         if (mesh.visible !== next) {
           mesh.visible = next;
           changed = true;
