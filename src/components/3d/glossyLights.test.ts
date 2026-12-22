@@ -94,11 +94,12 @@ describe('glossy-only area lights', () => {
       // The water strip, a rectangle, is checked below.
       if (boxes.getX(i) !== 0) continue;
       blurred++;
-      // Scaled down as drawn (MIRROR_VIEW), not as the source's power.
-      expect(softness.getZ(i)).toBeCloseTo(softScale(soft) * MIRROR_VIEW['V10 lounge dusk fill'], 6);
+      // Scaled down as drawn (MIRROR_VIEW), not as the source's power. The sunlight patch comes first.
+      const name = mesh.geometry.attributes.sunlit.getX(i) ? 'V9 lounge patch of sunlight' : 'V10 lounge dusk fill';
+      expect(softness.getZ(i)).toBeCloseTo(softScale(SOFT_GLOSSY[name]) * MIRROR_VIEW[name], 6);
       expect(Math.hypot(local.getX(i), local.getY(i))).toBeLessThan(soft.reach * 1.01);
     }
-    expect(blurred).toBe(3 * 32);
+    expect(blurred).toBe(2 * 3 * 32);
   });
 
   it('blurs the water strip from a rounded rectangle keeping its power', () => {

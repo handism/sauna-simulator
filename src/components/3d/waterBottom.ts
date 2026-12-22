@@ -280,7 +280,8 @@ const vec3 = (v: readonly number[]) => `vec3( ${v.map(f).join(', ')} )`;
  * GLSL statements adding to `sum` the radiance of `sources` along the ray from `origin` along
  * `direction` (world, unit): each shape's front, soft edged by LIGHT_EDGE, unless the canopy is in
  * the way (suiCanopyBlocks). With `soft`, the lights in SOFT_GLOSSY are drawn with the mirror's
- * blurred profile instead (glossyLights.ts, the same power). Declare `float along, t;` first;
+ * blurred profile instead (glossyLights.ts, the same power), except the sunlight patch, which stays
+ * sharp. Declare `float along, t;` first;
  * needs the irradiance uniforms.
  */
 export function sourcesGlsl(sources: Source[], soft = false) {
@@ -293,7 +294,7 @@ export function sourcesGlsl(sources: Source[], soft = false) {
       const half = size.length === 2 ? [size[0] / 2, size[1] / 2] : [size[0] / 2, size[0] / 2];
       const distance = size.length === 2 ? 'max( abs( q.x ), abs( q.y ) )' : 'length( q )';
       const radiance = `mix( ${vec3(areaRadiance(dayWatts, color, area))}${name === SUNLIGHT ? ' * suiOvercast.w' : ''}, ${vec3(areaRadiance(eveningWatts, color, area))}, suiIrradianceEvening )`;
-      const blur = soft ? SOFT_GLOSSY[name] : undefined;
+      const blur = soft && name !== SUNLIGHT ? SOFT_GLOSSY[name] : undefined;
       if (blur) {
         // Measured in softUnits from the shape's inner box, as the mirror's glossyLights.ts does.
         const unit = softUnit(size);
@@ -323,7 +324,7 @@ export function sourcesGlsl(sources: Source[], soft = false) {
     .join('');
 }
 
-const lightsGlsl = () => sourcesGlsl(bottomLights());
+const lightsGlsl = () => sourcesGlsl(bottomLights().filter(([name]) => !BOTTOM_UNSEEN.includes(name)));
 
 // The part of the reflection probes that only glossy rays see (the V7 strip), taken out of the
 // reflected view: suiGlossyOnly( direction ) evaluates its L2 coefficients seen from PROBE_POINT.
@@ -575,6 +576,12 @@ export const WET_HIGHLIGHT_VIEW = 0.6;
  * (docs/3d-qa/plunge-side-lights/). The floor highlights (WET_HIGHLIGHT_VIEW) stay.
  */
 export const BOTTOM_LIGHT_VIEW = 0.45;
+/**
+ * Not in the source, as drawn only: lights left out of this view. By day the sunlight patch (V9) lay
+ * in it as a second pale disk with a torn edge beside its image in the mirror; at 0.05 the outline
+ * still showed. Its highlight on the floor stays.
+ */
+export const BOTTOM_UNSEEN = [SUNLIGHT];
 export const BOTTOM_RIM_FADE = [0.03, 0.18];
 export const BUMP_NEAR_CHANGE = 0.2;
 export const WET_EXIT_FADE = 0.05;

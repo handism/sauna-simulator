@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  coverTrunkTips,
   EVERGREEN_CONE,
   isEvergreenTree,
   shapeEvergreenCones,
   splitEvergreenWoodland,
   TREE_GROUP,
+  TRUNK_TIP,
 } from './evergreenWoodland';
 import { createSeasonColors } from './season';
 
@@ -266,5 +268,35 @@ describe('evergreen woodland', () => {
     const geometry = leaves.geometry;
     expect(splitEvergreenWoodland(root)).toBe(0);
     expect(leaves.geometry).toBe(geometry);
+  });
+
+  it('covers a deciduous trunk standing bare over its crown with cards of its own, and only that', () => {
+    const { root, leaves, evergreen, deciduous } = woodland();
+    // Enough cards that the tree can spare some; the trunks (4m) stand 0.8m over them.
+    leaves.geometry = mergeGeometries([cards(evergreen, 0, 30), cards(deciduous, 0, 30)]);
+    const centers = () => {
+      const { index, attributes } = leaves.geometry;
+      return Array.from({ length: index!.count / 6 }, (_, card) => {
+        const center = new THREE.Vector3();
+        const p = new THREE.Vector3();
+        for (let k = 0; k < 6; k++) center.add(p.fromBufferAttribute(attributes.position, index!.getX(card * 6 + k)));
+        return center.multiplyScalar(1 / 6);
+      });
+    };
+    const before = centers();
+    const moved = coverTrunkTips(root);
+    const after = centers();
+    expect(moved).toBeGreaterThan(1);
+    expect(moved).toBeLessThanOrEqual(30 * (1 - TRUNK_TIP.keep) + 1e-9);
+    const changed = after.filter((center, i) => center.distanceTo(before[i]) > 1e-6);
+    expect(changed).toHaveLength(moved);
+    for (const center of changed) {
+      expect(Math.hypot(center.x - deciduous, center.z)).toBeLessThan(0.3);
+      // Down to the crown's cards (3.1m), within the gap that counts as covered.
+      expect(center.y).toBeGreaterThan(3.1 - TRUNK_TIP.gap);
+    }
+    expect(Math.max(...changed.map((center) => center.y))).toBeCloseTo(4 + TRUNK_TIP.over, 1);
+    // Covered now: nothing more to do.
+    expect(coverTrunkTips(root)).toBe(0);
   });
 });

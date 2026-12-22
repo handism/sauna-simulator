@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { broadenWoodlandCards, CROWN_FILL_COPIES, CROWN_PIECE_SCALE } from './woodlandCrowns';
+import { broadenWoodlandCards, cardFinder, CROWN_FILL_COPIES, CROWN_PIECE_SCALE } from './woodlandCrowns';
 
 describe('woodland crown cards', () => {
   it('rounds narrow branch tufts without increasing their area beyond the existing broadening', () => {
@@ -148,6 +148,38 @@ describe('woodland crown cards', () => {
       expect(room.intersectsBox(bounds)).toBe(false);
     }
     geometry.dispose();
+  });
+
+  it('sends a copy that would hang alone toward the nearest cards instead', () => {
+    // The crown normal points down, so the copies go up, where there is nothing.
+    const make = () => {
+      const geometry = new THREE.PlaneGeometry(1, 1).translate(4, 5, 0);
+      for (let i = 0; i < 4; i++) geometry.attributes.normal.setXYZ(i, 0, -1, 0);
+      return geometry;
+    };
+    const copyHeights = (geometry: THREE.BufferGeometry) => {
+      const p = geometry.attributes.position;
+      return Array.from({ length: CROWN_FILL_COPIES }, (_, copy) => {
+        let y = 0;
+        for (let i = 4 + 4 * copy; i < 8 + 4 * copy; i++) y += p.getY(i) / 4;
+        return y;
+      });
+    };
+    const toWorld = new THREE.Matrix4().makeTranslation(10, 0, 0);
+    const own = new THREE.Vector3(14, 5, 0);
+    const below = [new THREE.Vector3(14, 4, 0), new THREE.Vector3(14.2, 3.9, 0.1)];
+    const alone = make();
+    broadenWoodlandCards(alone, [], { find: cardFinder([own, ...below]), toWorld });
+    for (const y of copyHeights(alone)) expect(y).toBeLessThan(4.7);
+    // With a card where they go, they keep the way the normal sends them.
+    const above = [-0.4, 0, 0.4].flatMap((x) => [-0.4, 0, 0.4].map((z) => new THREE.Vector3(14 + x, 5.8, z)));
+    const joined = make();
+    broadenWoodlandCards(joined, [], { find: cardFinder([own, ...below, ...above]), toWorld });
+    const plain = make();
+    broadenWoodlandCards(plain);
+    expect(Array.from(joined.attributes.position.array)).toEqual(Array.from(plain.attributes.position.array));
+    for (const y of copyHeights(plain)) expect(y).toBeGreaterThan(5.3);
+    for (const geometry of [alone, joined, plain]) geometry.dispose();
   });
 
   it('leaves continuous meshes intact', () => {

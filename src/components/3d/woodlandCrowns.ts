@@ -8,6 +8,37 @@ export const CROWN_FILL_COPIES = 2;
  * broadened size. */
 export const CROWN_PIECE_SCALE = 0.82;
 
+/**
+ * A copy with fewer than `cards` exported cards within `reach` times its card's size goes toward its
+ * card's `nearest` closest cards instead of along the crown normal. A card by a taller neighbor can
+ * belong to that tree, whose crown's middle lies up in the open air between them: its copies hung
+ * alone in the sky.
+ */
+export const COPY_COMPANY = { reach: 0.6, cards: 1, nearest: 6 };
+
+/** Finds the exported woodland cards around a point (world space, every card mesh together). */
+export type CardFinder = (point: THREE.Vector3, reach: number) => THREE.Vector3[];
+export function cardFinder(centers: readonly THREE.Vector3[]): CardFinder {
+  const cells = new Map<number, THREE.Vector3[]>();
+  // Meters within ±512 of the origin; numbers, as text keys took most of the time.
+  const keyOf = (x: number, y: number, z: number) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
+  for (const center of centers) {
+    const key = keyOf(Math.floor(center.x), Math.floor(center.y), Math.floor(center.z));
+    const cell = cells.get(key);
+    if (cell) cell.push(center);
+    else cells.set(key, [center]);
+  }
+  return (point, reach) => {
+    const found: THREE.Vector3[] = [];
+    for (let x = Math.floor(point.x - reach); x <= Math.floor(point.x + reach); x++)
+      for (let y = Math.floor(point.y - reach); y <= Math.floor(point.y + reach); y++)
+        for (let z = Math.floor(point.z - reach); z <= Math.floor(point.z + reach); z++)
+          for (const center of cells.get(keyOf(x, y, z)) ?? [])
+            if (center.distanceToSquared(point) < reach * reach) found.push(center);
+    return found;
+  };
+}
+
 /** Broaden disconnected woodland cards around their branch positions and add spun, tilted copies
  * beside them (same UVs and normals, so each copy is lit like its card), without new draws.
  * Only four-vertex islands are eligible; shared/continuous meshes are left untouched.
@@ -34,7 +65,11 @@ function clearance(bounds: THREE.Box3, excluded: readonly THREE.Box3[], out: THR
   return out;
 }
 
-export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: readonly THREE.Box3[] = []) {
+export function broadenWoodlandCards(
+  geometry: THREE.BufferGeometry,
+  excluded: readonly THREE.Box3[] = [],
+  company?: { find: CardFinder; toWorld: THREE.Matrix4 },
+) {
   if (geometry.userData.suiBroadenedCrowns) return;
   const position = geometry.getAttribute('position');
   const index = geometry.getIndex();
@@ -74,6 +109,8 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: r
   const offset = new THREE.Vector3();
   const inward = new THREE.Vector3();
   const scatter = new THREE.Vector3();
+  const anchor = new THREE.Vector3();
+  const toLocal = company?.toWorld.clone().invert();
   const copyBounds = new THREE.Box3();
   const shift = new THREE.Vector3();
   const shadingNormal = geometry.getAttribute('normal');
@@ -171,6 +208,26 @@ export function broadenWoodlandCards(geometry: THREE.BufferGeometry, excluded: r
       scatter.copy(offset).multiplyScalar(reach);
       if (inward.lengthSq() > 0) offset.multiplyScalar(0.3).addScaledVector(inward, 0.7).normalize();
       offset.multiplyScalar(reach);
+      if (company && toLocal) {
+        anchor.copy(center).applyMatrix4(company.toWorld);
+        point.copy(center).add(offset).applyMatrix4(company.toWorld);
+        const others = (cards: THREE.Vector3[]) => cards.filter((card) => card.distanceToSquared(anchor) > 1e-4);
+        if (others(company.find(point, size * COPY_COMPANY.reach)).length < COPY_COMPANY.cards) {
+          const closest = others(company.find(anchor, size * 2))
+            .sort((p, q) => p.distanceToSquared(anchor) - q.distanceToSquared(anchor))
+            .slice(0, COPY_COMPANY.nearest);
+          if (closest.length) {
+            // With the same tangential share, so the two copies do not lie on each other.
+            point.set(0, 0, 0);
+            for (const card of closest) point.add(card);
+            point
+              .multiplyScalar(1 / closest.length)
+              .applyMatrix4(toLocal)
+              .sub(center);
+            if (point.lengthSq() > 1e-8) offset.setLength(0.3).addScaledVector(point.normalize(), 0.7).setLength(reach);
+          }
+        }
+      }
       const shrink = 0.85 + random(salt + 4) * 0.25;
       // Only nearby cards need the conservative building check. A rotated copy reaches
       // at most (0.7 / CROWN_PIECE_SCALE + 1.10 / 2) ≈ 1.4 diagonals from its anchor; 2 leaves margin.
