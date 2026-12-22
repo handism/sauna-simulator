@@ -22,10 +22,10 @@ export function isEvergreenTree(x: number, z: number) {
 }
 
 /** A connected piece of the bark: one exported branch curve, with its vertices in world space. */
-type BarkPiece = { mesh: THREE.Mesh; world: Float32Array; vertices: number[]; low: number; high: number };
+export type BarkPiece = { mesh: THREE.Mesh; world: Float32Array; vertices: number[]; low: number; high: number };
 
 /** Every connected piece of the `Tree bark` meshes (each exported branch curve is one piece). */
-function barkPieces(root: THREE.Object3D) {
+export function barkPieces(root: THREE.Object3D) {
   const found: BarkPiece[] = [];
   const p = new THREE.Vector3();
   root.traverse((object) => {
@@ -69,7 +69,7 @@ function barkPieces(root: THREE.Object3D) {
   return found;
 }
 
-const isTrunk = (piece: BarkPiece) => piece.low <= 0.6 && piece.high - piece.low >= 2;
+export const isTrunk = (piece: BarkPiece) => piece.low <= 0.6 && piece.high - piece.low >= 2;
 
 /** The mean position across the ground of a piece's vertices from `low` up to below `high`. */
 function meanAcross(piece: BarkPiece, low: number, high: number) {
@@ -101,7 +101,7 @@ export const TREE_GROUP = 1.3;
  * trees were exported as a tall trunk with lower pieces beside it (a 9.7m trunk had three of 2–2.6m
  * within 0.6m); chosen piece by piece, a tree kept a green fragment of its crown in winter.
  */
-function woodlandTrees(root: THREE.Object3D) {
+export function woodlandTrees(root: THREE.Object3D) {
   const bark = barkPieces(root);
   const pieces = bark.filter(isTrunk);
   const bases = pieces.map((piece) => meanAcross(piece, -Infinity, piece.low + 0.3)!);

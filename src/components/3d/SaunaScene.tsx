@@ -37,7 +37,7 @@ import {
 import { PROBE_KINDS, PROBE_SCENES, probeSceneFile, scenesBetween } from './probeScenes';
 import { LOAD_STALL_MS } from './loadDeadline';
 import { attachLookControls } from './lookControls';
-import { disposeTree, exposePlungeSides, exposeSteppingStones, prepareModel } from './modelMaterials';
+import { COURTYARD_BOX, disposeTree, exposePlungeSides, exposeSteppingStones, prepareModel } from './modelMaterials';
 import { applyIrradiance, createProbeTextures } from './irradiance';
 import { addCourtyardPlant } from './courtyardPlant';
 import { createDeckIrradiance, isolateDeckReceivers } from './deckIrradiance';
@@ -57,6 +57,7 @@ import { createShadowMask } from './shadowMask';
 import { createDynamicResolution } from './dynamicResolution';
 import { createFrameRate } from './frameRate';
 import { startSceneWarmup } from './sceneWarmup';
+import { addWinterTwigs } from './winterTwigs';
 import { WarmupInterrupted } from './warmupScheduler';
 
 class ShaderCompilationError extends Error {}
@@ -826,6 +827,8 @@ export default function SaunaScene({
             setData('roundedCrownCards', String(roundWoodlandCrowns(woodland, crowns)));
             forestFloor.update(crowns);
             setData('evergreenTrees', String(splitEvergreenWoodland(woodland)));
+            // Shown in winter by the seasons (prepare adds them).
+            setData('winterTwigCards', String(addWinterTwigs(woodland, [INTERIOR_BOX, COURTYARD_BOX])));
             if (prepare(woodland)) throw Error('Garden under water');
             count('prepassMeshes', prepass.add(woodland));
             count('shadowMaskMeshes', shadowMask?.add(woodland) ?? 0);
@@ -909,6 +912,7 @@ export default function SaunaScene({
           setData('season', seasonRef.current);
           setData('seasonMaterials', String(seasonColors.size));
           setData('springFlowers', String(seasonColors.flowerCount));
+          setData('winterTwigs', String(seasonColors.twigCount));
           setData('snowMaterials', String(seasonColors.snowMaterials));
           setData('autumnGroundMaterials', String(seasonColors.autumnGroundMaterials));
           setData('winterHiddenLeaves', String(seasonColors.hiddenLeaves));

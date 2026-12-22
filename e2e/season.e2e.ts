@@ -67,6 +67,7 @@ for (const season of ['winter', 'spring'] as const) {
       await expect(scene).toHaveAttribute('data-season', season);
       await expect(scene).toHaveAttribute('data-snow-materials', /[1-9]\d*/);
       await expect(scene).toHaveAttribute('data-winter-hidden-leaves', season === 'winter' ? /[1-9]\d*/ : '0');
+      await expect(scene).toHaveAttribute('data-winter-twigs', season === 'winter' ? /[1-9]\d*/ : '0');
       await expect(scene).toHaveAttribute('data-spring-flowers', season === 'spring' ? /[1-9]\d*/ : '0');
       await expect(scene).toHaveAttribute('data-snow', '0.000');
       await expect(scene).toHaveAttribute('data-season-materials', /[1-9]\d*/);
