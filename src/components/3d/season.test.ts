@@ -130,4 +130,12 @@ describe('season colors', () => {
     expect(seasons.update('spring')).toBe(true);
     expect(materials[0].color.equals(new THREE.Color(1, 1, 1))).toBe(true);
   });
+
+  it('turns every fern leaflet color to a dull winter brown, none left green', () => {
+    // The three materials alternate along each frond: one kept green read as confetti.
+    for (const { r, g, b } of FERN_WINTER) {
+      expect(r).toBeGreaterThan(g);
+      expect(g).toBeGreaterThan(b);
+    }
+  });
 });
