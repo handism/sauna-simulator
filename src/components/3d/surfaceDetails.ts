@@ -208,7 +208,8 @@ const f = (v: number) => v.toFixed(3);
 export const PLUNGE_BLOCKS = { course: 0.32, length: 0.68, joint: 0.004, shade: 0.55, tone: 0.22 };
 // Every stone read as the same flat light gray: smooth, CG-clean boulders and pavers. Each stone
 // takes its own warmer or cooler tone (a field broader than most stones), mottling at a few
-// centimeters to decimeters, dark mineral grains that fade to their mean coverage once subpixel,
+// centimeters to decimeters, dark mineral grains of some millimeters that fade to their mean coverage
+// once subpixel (at 3 cm with a hard edge they read as camouflage on the plunge's sides and the paving),
 // and a darker underside (the smooth irradiance probes light it as if the ground were not there).
 // The outdoor charcoal stones (SUI_STONE_MOSS: boulders, stepping stones, the stream's rocks) grow
 // moss on their shoulders, less on walked flat tops and none indoors or in the plunge, and pale
@@ -218,7 +219,7 @@ const STONE = /* glsl */ `
   float suiTone = suiSurfaceNoise(suiSurfaceP * 0.9 + 4.7);
   float suiMottle = suiSurfaceFilteredNoise(suiSurfaceP * 3.5 + 1.3) * 0.6 + suiSurfaceFilteredNoise(suiSurfaceP * 9.0) * 0.4;
   float suiPores = suiSurfaceFilteredNoise(suiSurfaceP * 110.0);
-  float suiSpeck = suiSurfaceMask(suiSurfaceP * 38.0, 0.7, 0.8, 0.1);
+  float suiSpeck = suiSurfaceMask(suiSurfaceP * 150.0, 0.62, 0.86, 0.12);
   vec3 suiStoneTint = mix(vec3(1.07, 1.0, 0.9), vec3(0.92, 0.98, 1.07), suiTone);
   float suiDetail = (suiMottle - 0.5) * 0.4 + (suiPores - 0.5) * 0.18;
   float suiUnder = 1.0 - smoothstep(-0.6, 0.15, vSuiSurfaceUp);
@@ -260,7 +261,8 @@ const STONE = /* glsl */ `
     float suiMoss = smoothstep(0.56, 0.72, suiMossField * 0.85 + suiShoulder * 0.2) * suiShoulder;
     float suiMossFine = suiSurfaceFilteredNoise(suiSurfaceP * 70.0);
     vec3 suiMossColor = vec3(0.048, 0.075, 0.028) * (0.75 + 0.5 * suiMossFine) * (0.85 + 0.3 * suiTone);
-    float suiLichen = suiSurfaceMask(suiSurfaceP * 26.0 + 2.9, 0.74, 0.8, 0.06) * smoothstep(-0.3, 0.2, vSuiSurfaceUp);
+    float suiLichen = suiSurfaceMask(suiSurfaceP * 26.0 + 2.9, 0.64, 0.9, 0.06) * (0.35 + 1.3 * suiPores)
+      * smoothstep(-0.3, 0.2, vSuiSurfaceUp);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.33), suiLichen * 0.4 * (1.0 - suiMoss));
     diffuseColor.rgb = mix(diffuseColor.rgb, suiMossColor, suiMoss);
     suiSurfaceRoughness += suiMoss * 0.25;

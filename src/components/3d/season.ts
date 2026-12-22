@@ -49,13 +49,14 @@ export const FERN_AUTUMN = [
 ];
 /**
  * Not in the source: the ferns' winter hue, by fern 0–2 (same tint as FERN_AUTUMN). Kept summer green
- * under their dusting they stood as bright fronds on the snow. Two have died back to a dull brown
- * (luminance about 0.55–0.7; paler and less saturated they read as grey ghosts under the dusting), one stays a dark winter green, as evergreen ferns do.
+ * under their dusting they stood as bright fronds on the snow. All have died back to dull browns
+ * (luminance about 0.55–0.7; paler and less saturated they read as grey ghosts under the dusting):
+ * the three alternate leaflet by leaflet along each frond, so one kept green read as confetti.
  */
 export const FERN_WINTER = [
-  new THREE.Color(1.1, 0.62, 0.3),
-  new THREE.Color(0.85, 0.5, 0.28),
-  new THREE.Color(0.35, 0.62, 0.45),
+  new THREE.Color(0.88, 0.63, 0.38),
+  new THREE.Color(0.73, 0.52, 0.32),
+  new THREE.Color(0.64, 0.56, 0.34),
 ];
 const FERN = /^V3 \| fern ([0-2])$/;
 const fernColor = (name: string, season: Season) =>

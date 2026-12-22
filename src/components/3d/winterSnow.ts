@@ -131,8 +131,9 @@ const SNOW = /* glsl */ `
   }
   suiSnowCover *= (suiSheltered ? suiOpenDeck : 1.0) * suiWinterSnow;
   #ifdef SUI_SNOW_DUSTING
-  // Fronds hold only a dusting in clumps; fully covered they read as white cut-outs.
-  suiSnowCover *= 0.1 + 0.35 * smoothstep(0.35, 0.75, suiSnowFiltered(suiSnowP.xz * 7.0));
+  // Fronds hold snow in clumps; fully covered they read as white cut-outs. Bare or snowed, hardly
+  // between: a thin white over the brown leaflets turned them into pale pink feathers.
+  suiSnowCover = 0.9 * smoothstep(0.2, 0.55, suiSnowCover) * smoothstep(0.48, 0.6, suiSnowFiltered(suiSnowP.xz * 11.0 + suiSnowP.y * 6.0));
   #endif
   #ifdef SUI_SNOW_CROWN
   // Evergreen crowns hold snow in clumps on their upper side (the crown normal faces out of the
