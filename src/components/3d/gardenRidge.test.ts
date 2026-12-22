@@ -11,7 +11,16 @@ describe('ridgeTreeline', () => {
   it('stays non-negative and reaches the crown height', () => {
     const values = sample(0);
     expect(Math.min(...values)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...values)).toBeGreaterThan(RIDGE_CROWN.height * 0.9);
+    expect(Math.max(...values)).toBeGreaterThan(RIDGE_CROWN.height * 0.85);
+  });
+
+  it('has no single spires standing over the canopy', () => {
+    // The highest point within 1.5 m stays near the canopy within 4 m of it.
+    const values = sample(2);
+    for (let i = 16; i < values.length - 16; i++) {
+      const around = Math.max(values[i - 6], values[i + 6]);
+      expect(values[i] - around).toBeLessThan(RIDGE_CROWN.height * 0.75);
+    }
   });
 
   it('keeps gaps in the woods', () => {

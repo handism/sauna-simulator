@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   INTERIOR_BOX,
   INTERIOR_SOURCES,
+  LIGHT_EDGE,
   createInteriorLights,
   diskBandArea,
   interiorPointSources,
@@ -46,6 +47,10 @@ describe('sauna interior lights', () => {
     expect(begin).toContain('suiRectFormFactor( geometryNormal, geometryPosition, rectCoords )');
     expect(begin).not.toContain('RE_Direct_RectArea( rectAreaLight');
     expect(THREE.ShaderChunk.lights_physical_pars_fragment).toContain('float suiRectFormFactor(');
+    // A light's plane fades in rather than cutting the wall behind it in a hard line.
+    expect(THREE.ShaderChunk.lights_physical_pars_fragment).toContain(
+      `smoothstep( 0.0, ${LIGHT_EDGE.toFixed(3)}, ahead )`,
+    );
   });
 
   it('splits each light into points no farther apart than a meter, keeping its power', () => {

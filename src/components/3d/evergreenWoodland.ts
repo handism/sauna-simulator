@@ -388,7 +388,9 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
     cones.set(tree, { axis, top, bottom, radius });
     for (const card of list) {
       // Cone surface area by height falls as (1 − t): the inverse of its share up to t.
-      const t = 1 - Math.sqrt(1 - heightRank.get(card)! / last);
+      // At the middle of each card's share, so the highest card stays by the next ones: at the
+      // very tip it floated about half a meter over the crown.
+      const t = 1 - Math.sqrt(1 - (heightRank.get(card)! + 0.5) / list.length);
       const depth = 0.4 + 0.6 * Math.sqrt(outRank.get(card)! / last);
       const hash = cardHash(card.center.x, card.center.z);
       const fray = 1 + EVERGREEN_CONE.JITTER * (2 * hash - 1);

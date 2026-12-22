@@ -112,7 +112,9 @@ describe('evergreen woodland', () => {
     const side = new THREE.Vector3()
       .fromBufferAttribute(position, 1)
       .distanceTo(new THREE.Vector3().fromBufferAttribute(position, 0));
-    expect(side).toBeCloseTo(0.2 * EVERGREEN_CONE.CARD, 5);
+    // The lowest of 12 cards stands at the middle of its share of the cone, just over the base.
+    const lowest = 1 - Math.sqrt(1 - 0.5 / 12);
+    expect(side).toBeCloseTo(0.2 * (EVERGREEN_CONE.CARD + (EVERGREEN_CONE.CARD_TIP - EVERGREEN_CONE.CARD) * lowest), 5);
     // The deciduous tree's cards did not move.
     expect(Array.from(position.array.slice(12 * 12))).toEqual(Array.from(before.slice(12 * 12)));
     for (const c of centers.slice(12)) expect(Math.hypot(c.x - deciduous, c.z)).toBeLessThan(1.7);
