@@ -207,7 +207,10 @@ export function trunkFinder(trunks: THREE.Vector2[]) {
  * than its cards stood bare above the crown), and is `SLENDER` times its height across at the
  * base (clamped to `RADIUS`); `JITTER` frays its outline card by card. The cards shrink to `CARD`
  * of their size at the base and `CARD_TIP` at the tip: at full size the near trees' needle sprays
- * still blurred into broad leaves, and even cards up the cone left a blunt tuft at its top. Whorls
+ * still blurred into broad leaves, and even cards up the cone left a blunt tuft at its top. In
+ * the upper cone (`CARD_TIP_FROM` and up) a card is also capped so its edge stands at most
+ * `CARD_TIP_MARGIN` past the cone's surface (never below `CARD_TIP_FLOOR`): a large card near
+ * the tip otherwise floated beside the narrowing cone as a loose leaf spray.
  * every `TIER` meters reach out fully and their branches shorten by `TIER_DEPTH` up to the next. Each
  * card turns `FACE` of the way to face out of the cone, raised `RAISE` (± `RAISE_JITTER`) rad toward
  * the sky: with their tilts kept the cards met the eye edge-on as often as not, and a near
@@ -223,6 +226,9 @@ export const EVERGREEN_CONE = {
   JITTER: 0.18,
   CARD: 1.05,
   CARD_TIP: 0.6,
+  CARD_TIP_FROM: 0.7,
+  CARD_TIP_MARGIN: 0.3,
+  CARD_TIP_FLOOR: 0.25,
   TIER: 1.1,
   TIER_DEPTH: 0.3,
   FACE: 0.8,
@@ -360,7 +366,7 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
   const moved = new Map<THREE.Mesh, Set<number>>();
   const target = new THREE.Vector3();
   const toLocal = new THREE.Matrix4();
-  const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const facing = new THREE.Vector3();
   const out = new THREE.Vector3();
   const turn = new THREE.Quaternion();
@@ -407,7 +413,7 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
       const normal = card.mesh.geometry.attributes.normal as THREE.BufferAttribute | undefined;
       toWorld.getNormalMatrix(card.mesh.matrixWorld);
       // The turn toward facing out, in world space: the card's normal (either side) to the slope.
-      for (let k = 0; k < 3; k++)
+      for (let k = 0; k < 4; k++)
         corner[k].fromBufferAttribute(position, index!.getX(card.first + k)).applyMatrix4(card.mesh.matrixWorld);
       facing.subVectors(corner[1], corner[0]).cross(out.subVectors(corner[2], corner[0])).normalize();
       const raise =
@@ -416,7 +422,14 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
       if (facing.dot(out) < 0) facing.negate();
       full.setFromUnitVectors(facing, out);
       turn.slerpQuaternions(none, full, EVERGREEN_CONE.FACE);
-      const size = EVERGREEN_CONE.CARD + (EVERGREEN_CONE.CARD_TIP - EVERGREEN_CONE.CARD) * t;
+      let size = EVERGREEN_CONE.CARD + (EVERGREEN_CONE.CARD_TIP - EVERGREEN_CONE.CARD) * t;
+      if (t >= EVERGREEN_CONE.CARD_TIP_FROM) {
+        // Keep the card's edge within CARD_TIP_MARGIN of the cone's surface at its height.
+        let halfExtent = 0;
+        for (const c of corner) halfExtent = Math.max(halfExtent, c.sub(card.center).applyQuaternion(turn).length());
+        const room = radius * (1 - t) + 0.15 + EVERGREEN_CONE.CARD_TIP_MARGIN - reach;
+        size = Math.max(EVERGREEN_CONE.CARD_TIP_FLOOR, Math.min(size, room / halfExtent));
+      }
       // The move in the mesh's own space (the garden's meshes are not scaled or rotated per tree).
       toLocal.copy(card.mesh.matrixWorld).invert();
       const done = moved.get(card.mesh) ?? new Set<number>();
