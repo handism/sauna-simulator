@@ -2,13 +2,13 @@
  * Same-build candidates for the grain left inside the woodland crowns while looking around
  * (docs/3d-qa/crown-grain/): each rewrites one part of the cards' shaders in the verification browser
  * only. `tint` gives every card the same tint and shade (crownNormals.ts `suiCrownTint`), `bias` reads
- * the blurrier mip from 1.5→3 texels instead of 2→4 (leafCluster.ts `suiLeafBias`), `edge` keeps
+ * the blurrier mip from 3→6 texels instead of 4→8 (leafCluster.ts `suiLeafBias`), `edge` keeps
  * the cutoff of a card seen edge-on as it was before `LEAF_EDGE_ON` (docs/3d-qa/garden-leaves/).
  */
 export function applyCrownGrain(variant: string) {
   const edits: Record<string, [string, string][]> = {
     tint: [['diffuseColor.rgb *= vSuiCrownTint;', 'diffuseColor.rgb *= vec3( 0.86 );']],
-    bias: [['smoothstep( 2.0, 4.0, suiLeafFootprint( uv ) )', 'smoothstep( 1.5, 3.0, suiLeafFootprint( uv ) )']],
+    bias: [['smoothstep( 4.0, 8.0, suiLeafFootprint( uv ) )', 'smoothstep( 3.0, 6.0, suiLeafFootprint( uv ) )']],
     edge: [['cutoff = mix( cutoff, 1.0 + ramp, 1.0 - smoothstep( 0.15, 0.50, suiLeafFacing( uv ) ) );', '']],
   };
   const pairs = edits[variant];

@@ -11,12 +11,9 @@ export interface LeafCluster {
 export const LEAF_CLUSTER_SIZE = 128;
 /**
  * Mask leaves per source leaf (not in the source): each drawn leaf has 1/LEAF_SPLIT of the source
- * leaf's area, the card's leaf area the same. At 20 leaves the near crowns (10–20 m) read as a few
- * large paper cut-outs, each leaf as long as a hand; the mask is twice as fine to keep their outline.
- * Split three ways the outer leaves still stood against the dusk sky as single large cut-outs
- * (2026-10-28): five.
+ * leaf's area. Larger, the near crowns (10–20 m) read as paper cut-outs with leaves as long as a hand.
  */
-export const LEAF_SPLIT = 5;
+export const LEAF_SPLIT = 12;
 /**
  * The texels across a card that the far fill, ramp and bias count a pixel's footprint in: the
  * earlier mask's 64, where they were measured (docs/3d-qa/leaf-alpha-bias/ and before). Counted in
@@ -25,25 +22,23 @@ export const LEAF_SPLIT = 5;
 const LEAF_FOOTPRINT_TEXELS = 64;
 /**
  * Each mask leaf's own shade (not in the source), in the mask's red channel over 0–LEAF_SHADE_MAX:
- * `spread` either way of the mean per leaf, darker by `stalk` toward its stalk inside the sprig.
+ * `spread` either way of the mean per leaf, darker by `stalk` toward its stalk.
  * Each card was lit as one flat plane, so a crown in the mid-ground read as flat paper cut-outs;
  * the leaves' own shades give the cut-outs a leafy texture. The mips average the shade over the
  * leaves only (not the gaps), so it fades to 1 without darkening far crowns.
  */
-export const LEAF_SHADE = { spread: 0.24, stalk: 0.22 };
+export const LEAF_SHADE = { spread: 0.4, stalk: 0.3 };
 const LEAF_SHADE_MAX = 1.5;
 /**
- * Not in the source: each clump of leaves on a card (a lobe, or the whole card without lobes) is lit
- * as a small dome. The mask's blue and alpha carry a texel's place in its clump (−1 to 1 from the
- * clump's centre to its rim, `LEAF_DOME_REACH` times the lobe's reach), and the lit pass leans the normal along
- * the card by LEAF_DOME times it. Each clump was one flat shade, so the near crowns (10–20 m) read
- * as paper cut-outs of large serrated leaves; now a clump is light on its sunlit and sky side, darker
- * underneath, as leafy masses are. The mips average it over the leaves, so far crowns keep the crown
- * normal alone.
+ * Not in the source: each side twig on a card is lit as a small dome. The mask's blue and alpha carry
+ * a texel's place about its twig's middle (−1 to 1, over `LEAF_DOME_REACH` of the longest twig), and
+ * the lit pass leans the normal along the card by LEAF_DOME times it: light on its sunlit and sky
+ * side, darker underneath, as leafy masses are. The mips average it over the leaves, so far crowns
+ * keep the crown normal alone.
  */
 export const LEAF_DOME = 1.1;
-/** A clump's reach (of the card) over its lobe's (`LEAF_LOBES.reach`): its sprays and leaves reach past it. */
-const LEAF_DOME_REACH = 2.2;
+/** A dome's reach over the longest twig's (`LeafForm.reach`): half a twig, and its leaves past it. */
+const LEAF_DOME_REACH = 0.5;
 const SUPERSAMPLE = 4;
 const CUTOFF = 0.5;
 
@@ -72,64 +67,55 @@ const OUTLINE = [
   [1, 0],
 ] as const;
 const OUTLINE_AREA = OUTLINE.slice(1).reduce((sum, [t, w], i) => sum + (t - OUTLINE[i][0]) * (w + OUTLINE[i][1]), 0);
-// Length over full width, and the leaf area per card share: the leaves of a sprig overlap at
-// their stalks, so they cover a little less above the cutoff (0.41) than the earlier evenly
-// spread leaves (0.44) did with 0.9. Split three ways (LEAF_SPLIT) they overlap more: 1.55 kept 0.41;
-// split five ways, six to a sprig, 1.7 keeps 0.42. Along a twig (LEAF_SPRAY) they overlap less:
-// 1.3 kept 0.42. Gathered in three lobes (LEAF_LOBES) they overlap more again: 2.2 keeps 0.41.
-const LEAF_ASPECT = 2.2;
-const LEAF_AREA = 1.8;
-// Leaves per sprig; the sprigs lie on a sunflower spiral out to LEAF_SPRIG_REACH of the card,
-// each moved up to LEAF_SPRIG_JITTER of their spacing. A centre and one ring (five sprigs of four
-// leaves) drew rosettes too regular once the leaves were smaller.
-const LEAVES_PER_SPRIG = 6;
-const LEAF_SPRIG_REACH = 0.3;
-const LEAF_SPRIG_JITTER = 0.35;
-
 /**
- * How a card's leaves are drawn: split per source leaf, length over width, area share, per sprig,
- * for a spray the leaves' angle off the twig (rad) and the spread of the sprigs' sizes (±), and for
- * lobes the number of separate clumps, their centres' distance from the card's, their own reach and
- * the sprays' twig length (0.55 without lobes).
+ * How a card's leaves are drawn: as one leafy branch. `split` leaves per source leaf, `aspect` their
+ * length over width, `area` their area share, and the branch: `twigs` side twigs along the stem,
+ * alternating, `reach` the longest twig (of the card), `angle` the twigs' angle off the stem and `lean` the
+ * leaves' off their twig (rad), `taper` how far up the stem the twigs are longest.
  */
 export type LeafForm = {
   split: number;
   aspect: number;
   area: number;
-  perSprig: number;
-  spray?: { angle: number; sizes: number };
-  lobes?: { count: number; offset: number; reach: number; twig: number };
+  twigs: number;
+  reach: number;
+  angle: number;
+  lean: number;
+  taper: number;
 };
 /**
- * The broadleaf sprigs are sprays: leaves alternate along a short twig, angled off it, the last at
- * its tip, and each spray has its own size. Rosettes of six equal leaves round a point drew the
- * mid-ground crowns at dusk as rows of like round clumps cut from paper against the sky.
+ * Not in the source: a card is a leafy branch, not clumps in a disc. Whatever filled the disc (sprigs,
+ * lobes), the near crowns (10–20 m) read as round paper leaves the size of the card, because the
+ * outline stayed round; a branch has a ragged outline of twig ends with sky between them, and the
+ * cards' own turns point the branches every way (docs/3d-qa/leaf-branches/).
  */
-export const LEAF_SPRAY = { angle: 0.85, sizes: 0.4 };
-/**
- * Not in the source: the broadleaf sprays gather in three clumps round the card's centre, with
- * gaps between them. In one disc each card stood against the sky in the near crowns (10–20m) as
- * a single leaf the size of the card, with a serrated edge, once the far fill closed its leaves up.
- */
-export const LEAF_LOBES = { count: 5, offset: 0.34, reach: 0.065, twig: 0.15 };
-/** The lobed leaves' disc (radius, of the card). */
-const LOBE_DISC = 0.5;
 const BROADLEAF: LeafForm = {
   split: LEAF_SPLIT,
-  aspect: LEAF_ASPECT,
-  area: LEAF_AREA,
-  perSprig: LEAVES_PER_SPRIG,
-  spray: LEAF_SPRAY,
-  lobes: LEAF_LOBES,
+  aspect: 2.2,
+  area: 1.12,
+  twigs: 8,
+  reach: 0.46,
+  angle: 0.95,
+  lean: 0.8,
+  taper: 0.4,
 };
 /**
- * Not in the source: the evergreen share of the woodland (evergreenWoodland.ts) drawn as sprays of
- * narrow needle-like leaves. With the broadleaf mask, in winter they stood among the bare trees as
- * summer broadleaf crowns in the snow. Twice as many leaves per source leaf, each about three times
- * as slender, fanned eight to a spray; the area keeps the coverage above the cutoff near the
- * broadleaf mask's.
+ * Not in the source: the evergreen share of the woodland (evergreenWoodland.ts) drawn as a flat
+ * spray of narrow needle-like leaves. With the broadleaf mask, in winter they stood among the bare
+ * trees as summer broadleaf crowns in the snow.
  */
-export const NEEDLE_LEAF: LeafForm = { split: 6, aspect: 6.5, area: 1.45, perSprig: 8 };
+export const NEEDLE_LEAF: LeafForm = {
+  split: 16,
+  aspect: 5,
+  area: 1.0,
+  twigs: 11,
+  reach: 0.44,
+  angle: 0.8,
+  lean: 0.5,
+  taper: 0.25,
+};
+/** The stem's ends along the card, and its sideways bow. */
+const STEM = { from: 0.06, to: 0.9, bow: 0.05 };
 
 const halfWidth = (t: number) => {
   if (t <= 0 || t >= 1) return 0;
@@ -140,7 +126,7 @@ const halfWidth = (t: number) => {
   return w0 + ((w1 - w0) * (t - t0)) / (t1 - t0);
 };
 
-// Coverage in [0, 1] per texel: ovate leaves of varied size in sprigs, antialiased by
+// Coverage in [0, 1] per texel: ovate leaves of varied size along the twigs, antialiased by
 // supersampling. Deterministic, so every load draws the same crowns.
 export function leafClusterCoverage(leaves: number, size = LEAF_CLUSTER_SIZE): Float32Array {
   return leafCluster(leaves, size).coverage;
@@ -154,81 +140,54 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
   const next = random(leaves);
   // Their own stream, so the shades leave the outline as it was.
   const shadeOf = random(leaves + 101);
-  const sizeOf = random(leaves + 211);
-  const { split, aspect, area: leafArea, perSprig, spray, lobes } = form;
+  const { split, aspect, area: leafArea, twigs: twigCount, reach: twigReach, angle: twigAngle, lean, taper } = form;
   const count = leaves * split;
-  // Each leaf's stalk at its sprig's centre, the leaves spread round it like a rosette, so the card
-  // fills a scalloped disc. Leaves on a jittered grid out to the corners showed the card's rectangle
-  // in the mid-ground crowns once the far fill and bias closed them up; leaves evenly over a disc,
-  // one smooth oval like a single huge leaf on the long cards (docs/3d-qa/leaf-card-sprigs/).
-  const sprigCount = Math.max(1, Math.round(count / perSprig));
-  // With lobes, each lobe takes every `lobes.count`th sprig on its own smaller spiral.
-  const lobeCount = lobes?.count ?? 1;
-  const perLobe = Math.ceil(sprigCount / lobeCount);
-  const reachOf = lobes?.reach ?? LEAF_SPRIG_REACH;
-  const spacing = reachOf / Math.sqrt(perLobe);
-  const lobeTurn = next() * 2 * Math.PI;
-  const sprigs = Array.from({ length: sprigCount }, (_, index) => {
-    const turn = next() * 2 * Math.PI;
-    const lobe = index % lobeCount;
-    const order = Math.floor(index / lobeCount);
-    const radius = reachOf * Math.sqrt((order + 0.5) / perLobe);
-    const around = order * Math.PI * (3 - Math.sqrt(5));
-    // On a sunflower spiral out to `offset`: evenly round one ring, five lobes drew a wreath.
-    const toward = lobeTurn + lobe * Math.PI * (3 - Math.sqrt(5));
-    const from = lobes ? lobes.offset * Math.sqrt((lobe + 0.5) / lobeCount) : 0;
-    const [cx, cy] = lobes ? [0.5 + from * Math.cos(toward), 0.5 + from * Math.sin(toward)] : [0.5, 0.5];
+  const jitter = (amount: number) => amount * (2 * next() - 1);
+  // The side twigs, alternating up the stem, longest at `taper` and short at both ends; the last
+  // carries the stem on.
+  const twigs = Array.from({ length: twigCount }, (_, index) => {
+    const last = index === twigCount - 1;
+    const t = (index + 0.5 + (last ? 0 : jitter(0.3))) / twigCount;
+    const profile = t < taper ? 0.55 + (0.45 * t) / taper : 1 - 0.75 * ((t - taper) / (1 - taper)) ** 1.3;
+    const length = twigReach * profile * (1 + jitter(0.25));
+    const turn = last ? 0 : (index % 2 ? 1 : -1) * (twigAngle + jitter(0.35));
     return {
-      x: cx + radius * Math.cos(around) + LEAF_SPRIG_JITTER * spacing * (next() - 0.5),
-      y: cy + radius * Math.sin(around) + LEAF_SPRIG_JITTER * spacing * (next() - 0.5),
-      cx,
-      cy,
-      turn,
-      // A spray's own size, its own stream so the rosette masks keep their leaves.
-      size: spray ? 1 + spray.sizes * (2 * sizeOf() - 1) : 1,
+      x: 0.5 + STEM.bow * Math.sin(Math.PI * t) - STEM.bow / 2,
+      y: STEM.from + (STEM.to - STEM.from) * t,
+      // Up the card from the stem, turned off it.
+      angle: Math.PI / 2 - turn,
+      length,
     };
   });
-  const shapes = Array.from({ length: count }, (_, index) => {
-    const sprig = sprigs[index % sprigCount];
-    const place = Math.floor(index / sprigCount);
-    const around = Math.ceil((count - (index % sprigCount)) / sprigCount);
-    // Each leaf takes 1 / (2 * count) of the card on average, its area scaled 0.5–1.5 (and by its
-    // spray's size).
-    const area = (leafArea * (0.5 + next()) * sprig.size ** 2) / (2 * count);
-    const widest = Math.sqrt(area / (2 * aspect * OUTLINE_AREA));
-    const length = 2 * aspect * widest;
-    let angle: number;
-    let [stalkX, stalkY] = [sprig.x, sprig.y];
-    if (spray) {
-      // Along the twig through the sprig's centre: alternate sides, angled toward the tip; the
-      // last leaf at the tip carries on along the twig.
-      const tip = place === around - 1;
-      const step = (place + 0.5) / around - 0.5;
-      const twig =
-        (lobes?.twig ?? 0.55) * Math.sqrt((leafArea * sprig.size ** 2) / (2 * count * aspect)) * aspect * around;
-      stalkX += step * twig * Math.cos(sprig.turn);
-      stalkY += step * twig * Math.sin(sprig.turn);
-      angle = sprig.turn + (tip ? 0 : (place % 2 ? 1 : -1) * spray.angle) + 0.3 * (next() - 0.5);
-    } else {
-      // Evenly round the sprig, each turned up to a sixth of a step either way.
-      angle = sprig.turn + ((place + 0.35 * (next() - 0.5)) / around) * 2 * Math.PI;
-    }
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-    // The leaf's farthest point from its centre, one texel clear of the border as the diamonds were.
-    const reach = Math.max(...OUTLINE.map(([t, w]) => Math.hypot((t - 0.5) * length, w * widest))) + 1 / size;
-    const out = 0.5 * length;
-    let [cx, cy] = [stalkX + out * cos - 0.5, stalkY + out * sin - 0.5];
-    // Lobes reach toward the card's corners: keep their leaves inside the disc, whose clear corners
-    // keep a far card's rectangle from showing.
-    const inside = Math.hypot(cx, cy);
-    if (lobes && inside > LOBE_DISC - reach) [cx, cy] = [cx, cy].map((c) => (c * (LOBE_DISC - reach)) / inside);
-    const x = THREE.MathUtils.clamp(0.5 + cx, reach, 1 - reach);
-    const y = THREE.MathUtils.clamp(0.5 + cy, reach, 1 - reach);
-    const shade = 1 + LEAF_SHADE.spread * (2 * shadeOf() - 1);
-    return { x, y, cos, sin, length, widest, reach, shade, cx: sprig.cx, cy: sprig.cy };
+  const total = twigs.reduce((sum, { length }) => sum + length, 0);
+  // Each twig's leaves by its length, alternating along it, the last at its tip.
+  let from = 0;
+  const shapes = twigs.flatMap((twig, index) => {
+    const before = twigs.slice(0, index + 1).reduce((sum, { length }) => sum + length, 0);
+    const to = Math.round((count * before) / total);
+    const own = to - from;
+    from = to;
+    return Array.from({ length: own }, (_, place) => {
+      // Each leaf takes 1 / (2 * count) of the card on average, its area scaled 0.5–1.5.
+      const area = (leafArea * (0.5 + next())) / (2 * count);
+      const widest = Math.sqrt(area / (2 * aspect * OUTLINE_AREA));
+      const length = 2 * aspect * widest;
+      const tip = place === own - 1;
+      const along = twig.length * ((place + 0.5) / own);
+      const angle = twig.angle + (tip ? 0 : (place % 2 ? 1 : -1) * lean) + jitter(0.2);
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      // The leaf's farthest point from its centre, one texel clear of the border.
+      const reach = Math.max(...OUTLINE.map(([t, w]) => Math.hypot((t - 0.5) * length, w * widest))) + 1 / size;
+      const x = THREE.MathUtils.clamp(twig.x + along * Math.cos(twig.angle) + 0.5 * length * cos, reach, 1 - reach);
+      const y = THREE.MathUtils.clamp(twig.y + along * Math.sin(twig.angle) + 0.5 * length * sin, reach, 1 - reach);
+      const shade = 1 + LEAF_SHADE.spread * (2 * shadeOf() - 1);
+      // The twig's middle: the centre of its dome.
+      const cx = twig.x + 0.5 * twig.length * Math.cos(twig.angle);
+      const cy = twig.y + 0.5 * twig.length * Math.sin(twig.angle);
+      return { x, y, cos, sin, length, widest, reach, shade, cx, cy };
+    });
   });
-  // The clumps' reach: lobes, or the whole card's disc without them.
-  const domeReach = lobes ? LEAF_DOME_REACH * lobes.reach : 0.45;
+  const domeReach = LEAF_DOME_REACH * twigReach;
   // Each sample's leaf shade (0 for none; the last leaf drawn over it), each leaf over the texels
   // of its bounding square only.
   const hit = new Float32Array(size * size * SUPERSAMPLE ** 2);
@@ -245,9 +204,9 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
           dv = (sy + 0.5) / samples - y;
         const along = (du * cos + dv * sin) / length + 0.5;
         if (Math.abs(dv * cos - du * sin) <= widest * halfWidth(along)) {
-          // Darker toward the stalk, in the sprig's shade.
+          // Darker toward the stalk, in the leaf's own shade.
           hit[sy * samples + sx] = shade * (1 - LEAF_SHADE.stalk * (1 - THREE.MathUtils.clamp(along, 0, 1)));
-          // The sample's place in its clump, within the unit disc.
+          // The sample's place about its twig's middle, within the unit disc.
           let ox = ((sx + 0.5) / samples - cx) / domeReach,
             oy = ((sy + 0.5) / samples - cy) / domeReach;
           const out = Math.hypot(ox, oy);
@@ -273,8 +232,8 @@ export function leafCluster(leaves: number, size = LEAF_CLUSTER_SIZE, form: Leaf
       domeY[texel] += hitDome[2 * (sy * samples + sx) + 1] / SUPERSAMPLE ** 2;
     }
   // The mean over the leaves is 1, so the crowns keep their brightness.
-  const total = coverage.reduce((sum, value) => sum + value, 0);
-  const mean = shade.reduce((sum, value) => sum + value, 0) / Math.max(total, 1e-6);
+  const area = coverage.reduce((sum, value) => sum + value, 0);
+  const mean = shade.reduce((sum, value) => sum + value, 0) / Math.max(area, 1e-6);
   return {
     coverage,
     shade: shadeMean(
@@ -355,7 +314,7 @@ export function createLeafClusterTexture(cluster: LeafCluster, form: LeafForm = 
   const domesX = leafShadeMips(coverage, domeX, LEAF_CLUSTER_SIZE, 0);
   const domesY = leafShadeMips(coverage, domeY, LEAF_CLUSTER_SIZE, 0);
   // Red: the leaves' shade; green: the coverage (alphaMap reads green); blue and alpha: the place in
-  // the clump (LEAF_DOME), 0.5 at its centre.
+  // the twig's dome (LEAF_DOME), 0.5 at its centre.
   const levels = leafClusterMips(coverage, LEAF_CLUSTER_SIZE).map((alpha, index) => {
     const width = LEAF_CLUSTER_SIZE >> index;
     const data = new Uint8Array(width * width * 4);
@@ -382,15 +341,15 @@ export function createLeafClusterTexture(cluster: LeafCluster, form: LeafForm = 
 /** The half width of the cutoff's ramp once a pixel spans two texels (`suiLeafCoverage`). */
 export const LEAF_FAR_RAMP = 0.2;
 /**
- * How far the cutoff drops once a pixel spans three texels (`suiLeafCoverage`, from one): a distant
+ * How far the cutoff drops once a pixel spans seven texels (`suiLeafCoverage`, from three): a distant
  * card covers more of its samples, so a crown reads as a leafy mass instead of a lace of separate
- * dark leaves, and fewer leaf edges against the sky pop while looking around. 0.14 from 1.5 to 4
- * texels left the 20–40 m crowns lacy; a larger leaf area instead merged the near leaves into blobs
- * (docs/3d-qa/crown-fill-far/).
+ * dark leaves, and fewer leaf edges against the sky pop while looking around
+ * (docs/3d-qa/crown-fill-far/). From one to three it closed each near card (10–20 m) into one blob, and
+ * no mask's drawing showed (docs/3d-qa/leaf-branches/).
  */
 export const LEAF_FAR_FILL = 0.32;
-const FILL_FROM = 1;
-const FILL_TO = 3;
+const FILL_FROM = 3;
+const FILL_TO = 7;
 /**
  * The mask's LOD bias once a pixel spans `BIAS_FROM`→`BIAS_TO` texels (`suiLeafBias`): a blurrier mip
  * turns a leaf's coverage over more of the view's turn, where the leaves under a pixel popped by a
@@ -399,8 +358,8 @@ const FILL_TO = 3;
  * (docs/3d-qa/leaf-alpha-bias/).
  */
 export const LEAF_FAR_BIAS = 1;
-const BIAS_FROM = 2;
-const BIAS_TO = 4;
+const BIAS_FROM = 4;
+const BIAS_TO = 8;
 /**
  * Levels of a card's place in its crown's outer shell (crownNormals.ts), carried in the integer part
  * of its UVs (`2 × level` added to u; the mask repeats, so the leaves are the same). Not in the
@@ -488,7 +447,7 @@ export const LEAF_SHADED_ALPHA_MAP = /* glsl */ `vec2 suiLeafDome;
 export const NORMAL_MAPS = '#include <normal_fragment_maps>';
 /**
  * After the crown normal: lean it along the card (its tangents along the mask's u and v, from the
- * screen derivatives) by the clump's dome (LEAF_DOME).
+ * screen derivatives) by the twig's dome (LEAF_DOME).
  */
 export const LEAF_DOME_GLSL = /* glsl */ `${NORMAL_MAPS}
 {

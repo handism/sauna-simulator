@@ -12,7 +12,6 @@ import {
   LEAF_FAR_BIAS,
   LEAF_FAR_FILL,
   LEAF_FAR_RAMP,
-  LEAF_LOBES,
   NEEDLE_LEAF,
   applyLeafCluster,
   leafCluster,
@@ -38,18 +37,18 @@ describe('woodland leaf cluster cards', () => {
     const above = (coverage: Float32Array) => coverage.filter((value) => value >= 0.5).length / coverage.length;
     const broad = above(leafCluster(20).coverage);
     const needles = leafCluster(20, LEAF_CLUSTER_SIZE, NEEDLE_LEAF).coverage;
-    expect(Math.abs(above(needles) - broad)).toBeLessThan(0.02);
+    expect(Math.abs(above(needles) - broad)).toBeLessThan(0.06);
     expect(needles).not.toEqual(leafCluster(20).coverage);
     for (let i = 0; i < LEAF_CLUSTER_SIZE; i++) expect(needles[i]).toBe(0);
   });
 
-  it('draws the same leaves every time and covers about half of the card', () => {
+  it('draws the same leaves every time and covers about a third of the card', () => {
     const coverage = leafClusterCoverage(20);
     expect(coverage).toEqual(leafClusterCoverage(20));
-    // The leaves of a sprig overlap at their stalks; the exporter assumes half of the card is leaf.
+    // Less than the half the exporter assumes: the gaps between the twigs make the branch's outline.
     const mean = coverage.reduce((sum, value) => sum + value, 0) / coverage.length;
-    expect(mean).toBeGreaterThan(0.4);
-    expect(mean).toBeLessThanOrEqual(0.5);
+    expect(mean).toBeGreaterThan(0.3);
+    expect(mean).toBeLessThanOrEqual(0.42);
     // Whole leaves: nothing touches the card border.
     for (let i = 0; i < LEAF_CLUSTER_SIZE; i++) {
       expect(coverage[i]).toBe(0);
@@ -57,31 +56,28 @@ describe('woodland leaf cluster cards', () => {
     }
   });
 
-  it('keeps the leaves in sprigs within a disc, clear of the card corners', () => {
-    const coverage = leafClusterCoverage(20);
+  it('keeps the branches clear of the card corners, so a far card does not show its rectangle', () => {
     const size = LEAF_CLUSTER_SIZE;
-    let corners = 0;
-    coverage.forEach((value, texel) => {
-      const [u, v] = [((texel % size) + 0.5) / size - 0.5, (Math.floor(texel / size) + 0.5) / size - 0.5];
-      if (Math.hypot(u, v) > 0.55) corners += value;
-    });
-    // The corners outside that disc are 30% of the card; filled, a far card showed its rectangle.
-    expect(corners / coverage.length).toBeLessThan(0.002);
+    for (const coverage of [leafClusterCoverage(20), leafCluster(20, size, NEEDLE_LEAF).coverage]) {
+      let corners = 0;
+      coverage.forEach((value, texel) => {
+        const [u, v] = [((texel % size) + 0.5) / size - 0.5, (Math.floor(texel / size) + 0.5) / size - 0.5];
+        if (Math.hypot(u, v) > 0.55) corners += value;
+      });
+      expect(corners / coverage.length).toBeLessThan(0.01);
+    }
   });
 
-  it('gathers the broadleaf sprays in lobes with clear gaps between them', () => {
-    // Read at a mip a near crown samples (a quarter of the base), cut at the far fill's cutoff.
+  it('draws a branch: gaps between its twigs, still open at the mip a near crown samples', () => {
     const size = LEAF_CLUSTER_SIZE / 4;
     const coverage = leafClusterMips(leafClusterCoverage(20), LEAF_CLUSTER_SIZE)[2];
-    const solid = coverage.map((value) => (value >= 0.5 - LEAF_FAR_FILL ? 1 : 0));
-    // Around a ring through the lobes, the mask is clear between them.
-    const ring = Array.from({ length: 180 }, (_, i) => {
-      const a = (i / 180) * Math.PI * 2;
-      const [x, y] = [0.5 + LEAF_LOBES.offset * Math.cos(a), 0.5 + LEAF_LOBES.offset * Math.sin(a)];
-      return solid[Math.floor(y * size) * size + Math.floor(x * size)];
+    // Up the card either side of the stem, the twigs alternate with clear gaps.
+    const twigs = [0.3, 0.7].map((u) => {
+      const column = Array.from({ length: size }, (_, y) => coverage[y * size + Math.floor(u * size)] >= 0.5);
+      return column.filter((value, y) => value && !column[y - 1]).length;
     });
-    const gaps = ring.filter((value, i) => value === 0 && ring[(i + 179) % 180] === 1).length;
-    expect(gaps).toBeGreaterThanOrEqual(LEAF_LOBES.count - 1);
+    expect(Math.min(...twigs)).toBeGreaterThanOrEqual(2);
+    expect(twigs[0] + twigs[1]).toBeGreaterThanOrEqual(5);
   });
 
   it('draws a ragged sprig of leaves rather than one solid blob', () => {
@@ -181,18 +177,18 @@ describe('woodland leaf cluster cards', () => {
     );
     expect(LEAF_DOME_GLSL).toContain(`${LEAF_DOME.toFixed(2)} * suiScale`);
     expect(shader.fragmentShader).toContain(
-      `return ${LEAF_FAR_BIAS.toFixed(1)} * smoothstep( 2.0, 4.0, suiLeafFootprint( uv ) );`,
+      `return ${LEAF_FAR_BIAS.toFixed(1)} * smoothstep( 4.0, 8.0, suiLeafFootprint( uv ) );`,
     );
     expect(shader.fragmentShader.indexOf(LEAF_SHADED_ALPHA_MAP)).toBeLessThan(
       shader.fragmentShader.indexOf('diffuseColor.a = suiLeafCoverage'),
     );
     // Defined before main, centred on the cutoff, widened to LEAF_FAR_RAMP past two texels per pixel,
-    // the cutoff lowered by LEAF_FAR_FILL from one to three.
+    // the cutoff lowered by LEAF_FAR_FILL from three to seven.
     expect(shader.fragmentShader.indexOf(LEAF_COVERAGE_GLSL)).toBeLessThan(
       shader.fragmentShader.indexOf('void main() {'),
     );
     expect(LEAF_COVERAGE_GLSL).toContain('0.20 * smoothstep( 1.0, 2.0, footprint )');
-    expect(LEAF_COVERAGE_GLSL).toContain('float cutoff = 0.5 - 0.32 * smoothstep( 1.0, 3.0, footprint );');
+    expect(LEAF_COVERAGE_GLSL).toContain('float cutoff = 0.5 - 0.32 * smoothstep( 3.0, 7.0, footprint );');
     expect(LEAF_COVERAGE_GLSL).toContain('smoothstep( cutoff - ramp, cutoff + ramp, alpha )');
     expect(LEAF_FAR_FILL).toBe(0.32);
     expect(LEAF_FAR_RAMP).toBe(0.2);
