@@ -74,7 +74,7 @@ describe('woodland crown cards', () => {
     cards.forEach((card) => card.dispose());
   });
 
-  it('guides the existing copy into the crown while keeping its reach and original branch anchor', () => {
+  it('guides the copies into the crown while keeping its reach and original branch anchor', () => {
     const geometry = new THREE.PlaneGeometry(2, 2).translate(4, 5, 0);
     // A tree to the left: these are outward crown shading normals, not the plane's +Z normal.
     const normals = geometry.attributes.normal;
@@ -89,8 +89,14 @@ describe('woodland crown cards', () => {
     };
     const anchor = new THREE.Vector3(4, 5, 0);
     expect(center(0).distanceTo(anchor)).toBeLessThan(1e-6);
+    // Every copy: one sent outward stood off the crown as a loose leaf mass.
+    for (let copy = 1; copy <= CROWN_FILL_COPIES; copy++)
+      expect(
+        center(4 * copy)
+          .sub(anchor)
+          .normalize().x,
+      ).toBeLessThan(-0.9);
     const direction = center(4).sub(anchor);
-    expect(direction.clone().normalize().x).toBeLessThan(-0.9);
     const size = new THREE.Vector3()
       .fromBufferAttribute(p, 0)
       .distanceTo(new THREE.Vector3().fromBufferAttribute(p, 3));
@@ -102,28 +108,6 @@ describe('woodland crown cards', () => {
     );
     expect(p.count).toBe(4 * (1 + CROWN_FILL_COPIES));
     expect(geometry.index!.count).toBe(6 * (1 + CROWN_FILL_COPIES));
-    geometry.dispose();
-  });
-
-  it('guides the second copy outward, at the same reach, so rim cards keep a sky-side companion', () => {
-    const geometry = new THREE.PlaneGeometry(2, 2).translate(4, 5, 0);
-    const normals = geometry.attributes.normal;
-    for (let i = 0; i < normals.count; i++) normals.setXYZ(i, 1, 0, 0);
-    broadenWoodlandCards(geometry);
-    const p = geometry.attributes.position;
-    const center = (start: number) => {
-      const sum = new THREE.Vector3();
-      for (let i = start; i < start + 4; i++) sum.add(new THREE.Vector3().fromBufferAttribute(p, i));
-      return sum.multiplyScalar(0.25);
-    };
-    const anchor = new THREE.Vector3(4, 5, 0);
-    const direction = center(8).sub(anchor);
-    expect(direction.clone().normalize().x).toBeGreaterThan(0.9);
-    const size = new THREE.Vector3()
-      .fromBufferAttribute(p, 0)
-      .distanceTo(new THREE.Vector3().fromBufferAttribute(p, 3));
-    expect(direction.length() / size).toBeGreaterThanOrEqual(0.5 / CROWN_PIECE_SCALE - 1e-6);
-    expect(direction.length() / size).toBeLessThanOrEqual(0.7 / CROWN_PIECE_SCALE + 1e-6);
     geometry.dispose();
   });
 
@@ -144,13 +128,8 @@ describe('woodland crown cards', () => {
     broadenWoodlandCards(protectedCard, [bounds]);
     const oldScatter = make(0); // No normal direction: the original random placement.
     broadenWoodlandCards(oldScatter);
-    // Only the first (inward) copy falls back to the scatter; the second copy is guided
-    // outward, away from the protected room, so it keeps its outward placement.
-    expect(Array.from(protectedCard.attributes.position.array.slice(12, 24))).toEqual(
-      Array.from(oldScatter.attributes.position.array.slice(12, 24)),
-    );
-    expect(Array.from(protectedCard.attributes.position.array.slice(24))).not.toEqual(
-      Array.from(oldScatter.attributes.position.array.slice(24)),
+    expect(Array.from(protectedCard.attributes.position.array)).toEqual(
+      Array.from(oldScatter.attributes.position.array),
     );
     expect(Array.from(inward.attributes.position.array)).not.toEqual(Array.from(oldScatter.attributes.position.array));
     for (const geometry of [inward, protectedCard, oldScatter]) geometry.dispose();

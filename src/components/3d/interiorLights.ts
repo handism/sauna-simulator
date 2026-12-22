@@ -187,13 +187,21 @@ const diffuse = /* glsl */ `if ( suiInterior ) {
 			reflectedLight.directDiffuse += rectAreaLight.color * material.diffuseContribution * suiRectFormFactor( geometryNormal, geometryPosition, rectCoords );
 		}`;
 
+/**
+ * Not in the source: a light's plane dims over this distance (m) in front of it. The backrest strip
+ * reaches the boards behind it, so its plane cut the wall's glow off in a line with stair-stepped
+ * pixels (a shading edge, which multisampling does not smooth).
+ */
+export const LIGHT_EDGE = 0.03;
+
 // Sutherland-Hodgman clipping of the quad against the receiver's tangent plane; a convex quad
 // leaves the horizon once and enters it once, and the horizon segment closes the polygon.
 const formFactor = /* glsl */ `
 float suiRectFormFactor( const in vec3 N, const in vec3 P, const in vec3 rect[ 4 ] ) {
 
 	vec3 lightNormal = cross( rect[ 1 ] - rect[ 0 ], rect[ 3 ] - rect[ 0 ] );
-	if ( dot( lightNormal, P - rect[ 0 ] ) < 0.0 ) return 0.0;
+	float ahead = dot( normalize( lightNormal ), P - rect[ 0 ] );
+	if ( ahead <= 0.0 ) return 0.0;
 
 	vec3 T1 = normalize( cross( N, abs( N.x ) < 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ) ) );
 	mat3 toTangent = transpose( mat3( T1, cross( N, T1 ), N ) );
@@ -227,7 +235,7 @@ float suiRectFormFactor( const in vec3 N, const in vec3 P, const in vec3 rect[ 4
 
 	}
 	if ( clipped ) f += LTC_EdgeVectorFormFactor( normalize( exitPoint ), normalize( entryPoint ) );
-	return abs( f.z );
+	return abs( f.z ) * smoothstep( 0.0, ${LIGHT_EDGE.toFixed(3)}, ahead );
 
 }
 `;

@@ -112,7 +112,9 @@ describe('evergreen woodland', () => {
     const side = new THREE.Vector3()
       .fromBufferAttribute(position, 1)
       .distanceTo(new THREE.Vector3().fromBufferAttribute(position, 0));
-    expect(side).toBeCloseTo(0.2 * EVERGREEN_CONE.CARD, 5);
+    // The lowest of 12 cards stands at the middle of its share of the cone, just over the base.
+    const lowest = 1 - Math.sqrt(1 - 0.5 / 12);
+    expect(side).toBeCloseTo(0.2 * (EVERGREEN_CONE.CARD + (EVERGREEN_CONE.CARD_TIP - EVERGREEN_CONE.CARD) * lowest), 5);
     // The deciduous tree's cards did not move.
     expect(Array.from(position.array.slice(12 * 12))).toEqual(Array.from(before.slice(12 * 12)));
     for (const c of centers.slice(12)) expect(Math.hypot(c.x - deciduous, c.z)).toBeLessThan(1.7);
@@ -126,10 +128,12 @@ describe('evergreen woodland', () => {
     root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 4).translate(evergreen, 2, 0), bark));
     const leaf = new THREE.MeshStandardMaterial({ name: 'V6 woodland leaf 2 card', color: 0x6f8f45 });
     leaf.userData.suiLeafCluster = { leaves: 20 };
-    // Large 2×2m cards at three heights, as the exported crowns carry.
+    // Large 2×2m cards, as the exported crowns carry, enough of them that the highest reach the tip.
+    const count = 24;
     const positions: number[] = [];
     const index: number[] = [];
-    for (const y of [2.5, 3.2, 3.9]) {
+    for (let card = 0; card < count; card++) {
+      const y = 2.5 + (1.4 * card) / (count - 1);
       const base = positions.length / 3;
       positions.push(evergreen, y, 0, evergreen + 2, y, 0, evergreen + 2, y + 2, 0, evergreen, y + 2, 0);
       index.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -140,14 +144,15 @@ describe('evergreen woodland', () => {
     const leaves = new THREE.Mesh(geometry, leaf);
     leaves.name = 'V6 clustered tree leaves';
     root.add(leaves);
-    expect(shapeEvergreenCones(root)).toEqual({ cards: 3, branches: 0 });
+    expect(shapeEvergreenCones(root)).toEqual({ cards: count, branches: 0 });
     const position = leaves.geometry.attributes.position;
-    const centers = Array.from({ length: 3 }, (_, card) => {
+    const centers = Array.from({ length: count }, (_, card) => {
       const center = new THREE.Vector3();
       for (let k = 0; k < 4; k++) center.add(new THREE.Vector3().fromBufferAttribute(position, card * 4 + k));
       return center.multiplyScalar(1 / 4);
     });
-    const top = Math.max(3.9 + EVERGREEN_CONE.TIP, 4 + EVERGREEN_CONE.TRUNK_COVER);
+    // The highest card's center is 1m over its lower edge.
+    const top = Math.max(3.9 + 1 + EVERGREEN_CONE.TIP, 4 + EVERGREEN_CONE.TRUNK_COVER);
     const bottom = Math.max(EVERGREEN_CONE.LOW, top * EVERGREEN_CONE.BASE);
     const radius = THREE.MathUtils.clamp((top - bottom) * EVERGREEN_CONE.SLENDER, ...EVERGREEN_CONE.RADIUS);
     // The highest card is capped well below its uncapped CARD_TIP size (side 1.2m).
@@ -157,18 +162,20 @@ describe('evergreen woodland', () => {
       .fromBufferAttribute(position, highestCard * 4 + 1)
       .distanceTo(new THREE.Vector3().fromBufferAttribute(position, highestCard * 4));
     expect(side).toBeLessThan(0.75);
-    // Upper-cone vertices stay within the cone surface plus the tip margin (plus the floor's slack).
-    for (let card = 0; card < 3; card++) {
+    // Upper-cone vertices stay within the cone surface at their card's height plus the tip margin (plus the floor's slack).
+    let upper = 0;
+    for (let card = 0; card < count; card++) {
       const t = (centers[card].y - bottom) / (top - bottom);
       if (t < EVERGREEN_CONE.CARD_TIP_FROM) continue;
+      upper++;
       for (let k = 0; k < 4; k++) {
         const v = new THREE.Vector3().fromBufferAttribute(position, card * 4 + k);
-        const vt = THREE.MathUtils.clamp((v.y - bottom) / (top - bottom), 0, 1);
         expect(Math.hypot(v.x - evergreen, v.z)).toBeLessThanOrEqual(
-          radius * (1 - vt) + 0.15 + EVERGREEN_CONE.CARD_TIP_MARGIN + EVERGREEN_CONE.CARD_TIP_FLOOR * Math.SQRT2 + 1e-4,
+          radius * (1 - t) + 0.15 + EVERGREEN_CONE.CARD_TIP_MARGIN + EVERGREEN_CONE.CARD_TIP_FLOOR * Math.SQRT2 + 1e-4,
         );
       }
     }
+    expect(upper).toBeGreaterThan(0);
   });
 
   it('chooses a tree whole, with the lower trunk pieces beside its tallest', () => {

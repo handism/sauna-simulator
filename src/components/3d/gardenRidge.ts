@@ -13,11 +13,8 @@ export const RIDGE_SEGMENTS = 1440;
  * full glow the ridges toward the sun were a pale sheet barely darker than the sky.
  */
 export const RIDGE_GLOW = 0.6;
-/**
- * The treeline along a ridge's crest: its crowns' spacing (m) and greatest height (m), the share of
- * crown cells with a spire standing out, and the spires' height over the canopy's.
- */
-export const RIDGE_CROWN = { spacing: 2.6, height: 1.5, spires: 0.12, spire: 1.15 };
+/** The treeline along a ridge's crest: its crowns' spacing (m) and greatest height (m). */
+export const RIDGE_CROWN = { spacing: 2.6, height: 1.5 };
 
 /**
  * Not in the source: woods along the ridges' crest. The smooth sine crest read as bare grey hills
@@ -39,19 +36,15 @@ export function ridgeTreeline(along: number, layer: number) {
   // spires, of any size) still read as a scalloped trim. Low stretches are gaps in the woods.
   const u = along / RIDGE_CROWN.spacing;
   const canopy =
-    0.46 * smooth(u * 0.4, 1) +
-    0.3 * smooth(u * 1.1 + 0.3, 2) +
-    0.16 * smooth(u * 2.6 + 0.7, 3) +
-    0.08 * smooth(u * 4.5 + 1.3, 4);
+    0.3 * smooth(u * 0.4, 1) +
+    0.26 * smooth(u * 1.1 + 0.3, 2) +
+    0.26 * smooth(u * 2.6 + 0.7, 3) +
+    0.18 * smooth(u * 4.5 + 1.3, 4);
   const height = Math.max(0, (canopy - 0.18) / 0.82);
-  // Now and then a conifer's spire over the canopy.
-  const i = Math.floor(u * 1.6);
-  const t = u * 1.6 - i;
-  const spire =
-    hash(i, 4) < RIDGE_CROWN.spires ? RIDGE_CROWN.spire * Math.pow(Math.max(0, 1 - Math.abs(2 * t - 1) * 1.6), 1.2) : 0;
+  // No single spires over the canopy: on a crest this smooth each one read as a tower.
   // Farther ridges get a taller treeline so the crest keeps the same angular size instead of
   // shrinking to a smooth line against the sky.
-  return RIDGE_CROWN.height * (1 + 0.3 * layer) * Math.max(height, spire * (0.6 + 0.4 * height));
+  return RIDGE_CROWN.height * (1 + 0.3 * layer) * height;
 }
 
 /**

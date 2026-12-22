@@ -466,6 +466,14 @@ const sideView = /* glsl */ `
 #endif
 `;
 
+/**
+ * Not in the source: the share of its light that a surface under the water box keeps, seen from above
+ * the water. Between the wall's foot and its mirrored image a few pixels show the wall going on below
+ * the box, which is lit as if dry (sun and sky, no water over it): a pale streak along the pool's
+ * bottom edge. This takes it to about the dark of the wall's foot beside it.
+ */
+export const BURIED_VIEW = [0.05, 0.22, 0.2] as const;
+
 /** Starts the view tint in opaque_fragment (waterBottom.ts adds its reflection before it). */
 export const VIEW_TINT = '// The view through the water: tint and absorption.';
 
@@ -473,6 +481,10 @@ export const VIEW_TINT = '// The view through the water: tint and absorption.';
 const tint = (level: string) => /* glsl */ `
 ${VIEW_TINT}
 #ifdef SUI_REFRACTION
+// The tub's walls run on under the water box, buried in the foundation (BURIED_VIEW).
+if ( cameraPosition.y > ${level} && suiWorldPosition.y < ${WATER_BOX.min.y.toFixed(4)}
+	&& all( greaterThanEqual( suiWorldPosition.xz, ${vec2(WATER_BOX.min)} ) ) && all( lessThanEqual( suiWorldPosition.xz, ${vec2(WATER_BOX.max)} ) ) )
+	gl_FragColor.rgb *= ${glslVec3(BURIED_VIEW)};
 if ( cameraPosition.y > ${level} && suiWorldPosition.y < ${level} && ${inBox('suiWorldPosition')} )
 {
 #ifdef SUI_IRRADIANCE
