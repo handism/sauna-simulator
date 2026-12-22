@@ -5,7 +5,8 @@ import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { MAPLE_LEANING, MAPLE_LEANING_MAX, roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
 import { applySurfaceDetails, surfaceDetailOf, type SurfaceDetail } from './surfaceDetails';
 import { markTowelEnds, PILLOW_STRIPES, repairTowels, TOWEL_STRIPES } from './towelStripes';
-import { broadenWoodlandCards } from './woodlandCrowns';
+import { broadenWoodlandCards, cardFinder, type CardFinder } from './woodlandCrowns';
+import { woodlandCardCenters } from './evergreenWoodland';
 import { INTERIOR_BOX, WATER_BOX, shadeStovePile } from './interiorLights';
 import { applyFoliage, isFoliageMaterial } from './foliage';
 import { applyLeafCluster, createLeafClusterTexture, leafClusterOf, NEEDLE_LEAF } from './leafCluster';
@@ -211,6 +212,7 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
   let leafClusterMaterials = 0;
   let tiltedMapleLeaves = 0;
   const ferns: THREE.Mesh[] = [];
+  let findCards: CardFinder | undefined;
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
@@ -225,7 +227,9 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
       const excluded = [INTERIOR_BOX.clone().expandByScalar(0.15), COURTYARD_BOX].map((box) =>
         box.clone().applyMatrix4(toLocal),
       );
-      broadenWoodlandCards(object.geometry, excluded);
+      // Every card's first place, before any mesh is broadened.
+      findCards ??= cardFinder(woodlandCardCenters(root));
+      broadenWoodlandCards(object.geometry, excluded, { find: findCards, toWorld: object.matrixWorld });
     }
     if (materials.every((material) => /^V3 \| fern [0-2]$/.test(material.name))) {
       shapeFernLeaflets(object.geometry);

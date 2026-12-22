@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cardFinder } from './woodlandCrowns';
 
 /**
  * Share of the woodland trees that keep their leaves through autumn and winter. Chosen tree by tree
@@ -461,6 +462,133 @@ export function shapeEvergreenCones(root: THREE.Object3D) {
     mesh.geometry.computeBoundingSphere();
   }
   return { cards: cards.length, branches: fitEvergreenBranches(bark, treeOf, cones) };
+}
+
+/** The center of every woodland card under `root`, evergreen ones too, in world space. */
+export function woodlandCardCenters(root: THREE.Object3D) {
+  root.updateMatrixWorld(true);
+  const centers: THREE.Vector3[] = [];
+  const corner = new THREE.Vector3();
+  root.traverse((object) => {
+    if (
+      !(object instanceof THREE.Mesh) ||
+      Array.isArray(object.material) ||
+      !WOODLAND_CARD.test(object.material.name.replace(/ evergreen$/, '')) ||
+      !object.geometry.index
+    )
+      return;
+    const { index } = object.geometry;
+    const position = object.geometry.attributes.position;
+    for (let t = 0; t + 6 <= index.count; t += 6) {
+      const center = new THREE.Vector3();
+      for (let k = t; k < t + 6; k++) center.add(corner.fromBufferAttribute(position, index.getX(k)));
+      centers.push(center.multiplyScalar(1 / 6).applyMatrix4(object.matrixWorld));
+    }
+  });
+  return centers;
+}
+
+/**
+ * Not in the source: leaves for the deciduous trunks' bare tips. Some trunks rise up to 0.8m past
+ * their highest leaves and stood over the crowns as needles. Where no card is within `gap` (m) of a
+ * tip, cards from inside the tree's crown move onto the trunk, every `step` down from `over` above
+ * the tip until the crown, `out` from the axis; a tree keeps at least `keep` of its cards. In winter
+ * they fall with the others and the bare trunk stays as it was.
+ */
+export const TRUNK_TIP = { gap: 0.4, step: 0.28, over: 0.08, out: 0.14, keep: 0.8, inner: 0.5 };
+
+/**
+ * Covers the bare trunk tips (`TRUNK_TIP`). Call after shapeEvergreenCones and gatherStrayCards
+ * (which would pull the cards back) and before roundWoodlandCrowns. Returns the number of cards moved.
+ */
+export function coverTrunkTips(root: THREE.Object3D) {
+  root.updateMatrixWorld(true);
+  const { pieces, owner, chosen, axes, treeOf } = woodlandTrees(root);
+  type Card = { mesh: THREE.Mesh; first: number; center: THREE.Vector3; size: number };
+  const byTree = new Map<number, Card[]>();
+  const all: THREE.Vector3[] = [];
+  const corner = new THREE.Vector3();
+  root.traverse((object) => {
+    if (
+      !(object instanceof THREE.Mesh) ||
+      Array.isArray(object.material) ||
+      !WOODLAND_CARD.test(object.material.name) ||
+      !object.geometry.index
+    )
+      return;
+    const { index } = object.geometry;
+    const position = object.geometry.attributes.position;
+    const evergreen = object.userData.suiEvergreenCards as Set<number> | undefined;
+    for (let t = 0; t + 6 <= index.count; t += 6) {
+      const at = (k: number) =>
+        new THREE.Vector3().fromBufferAttribute(position, index.getX(t + k)).applyMatrix4(object.matrixWorld);
+      const corners = [0, 1, 2, 3, 4, 5].map(at);
+      const center = corner.set(0, 0, 0).clone();
+      for (const c of corners) center.add(c);
+      center.multiplyScalar(1 / 6);
+      all.push(center);
+      if (evergreen?.has(t)) continue;
+      const tree = treeOf(center);
+      if (tree < 0 || chosen[tree]) continue;
+      const size = Math.max(...corners.map((c) => c.distanceTo(center)));
+      const list = byTree.get(tree);
+      const card = { mesh: object, first: t, center, size };
+      if (list) list.push(card);
+      else byTree.set(tree, [card]);
+    }
+  });
+  const find = cardFinder(all);
+  const tip = new THREE.Vector3();
+  const across = new THREE.Vector2();
+  const shift = new THREE.Vector3();
+  const toLocal = new THREE.Matrix4();
+  const changed = new Set<THREE.Mesh>();
+  let covered = 0;
+  pieces.forEach((piece, i) => {
+    const cards = byTree.get(owner[i]);
+    if (!cards) return;
+    const bare = (y: number) => {
+      axes[i](y, across);
+      tip.set(across.x, y, across.y);
+      return !find(tip, TRUNK_TIP.gap).length;
+    };
+    if (!bare(piece.high)) return;
+    const heights: number[] = [];
+    for (let y = piece.high; y > piece.low + 1 && bare(y); y -= TRUNK_TIP.step) heights.push(y);
+    // The largest cards of the crown's inner half, which the others hide.
+    const middle = new THREE.Vector3();
+    for (const card of cards) middle.add(card.center);
+    middle.multiplyScalar(1 / cards.length);
+    const spare = [...cards]
+      .sort((a, b) => a.center.distanceToSquared(middle) - b.center.distanceToSquared(middle))
+      .slice(0, Math.floor(cards.length * TRUNK_TIP.inner))
+      .sort((a, b) => b.size - a.size)
+      .slice(0, Math.floor(cards.length * (1 - TRUNK_TIP.keep)));
+    heights.slice(0, spare.length).forEach((height, n) => {
+      const { mesh, first, center } = spare[n];
+      const y = height + TRUNK_TIP.over;
+      axes[i](y, across);
+      const turn = n * 2.4;
+      const out = n ? TRUNK_TIP.out : 0;
+      shift.set(across.x + Math.cos(turn) * out, y, across.y + Math.sin(turn) * out).sub(center);
+      cards.splice(cards.indexOf(spare[n]), 1);
+      const { index } = mesh.geometry;
+      const position = mesh.geometry.attributes.position as THREE.BufferAttribute;
+      toLocal.copy(mesh.matrixWorld).invert();
+      for (const vertex of new Set([0, 1, 2, 3, 4, 5].map((k) => index!.getX(first + k)))) {
+        corner.fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld).add(shift).applyMatrix4(toLocal);
+        position.setXYZ(vertex, corner.x, corner.y, corner.z);
+      }
+      changed.add(mesh);
+      covered++;
+    });
+  });
+  for (const mesh of changed) {
+    mesh.geometry.attributes.position.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  }
+  return covered;
 }
 
 /** The listed vertices and the triangles among them, as a compact indexed geometry. */

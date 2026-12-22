@@ -18,7 +18,7 @@ import { addGardenDetails } from './gardenDetails';
 import { IMPOSTOR_FILE } from './farForest';
 import { gatherStrayCards, roundWoodlandCrowns } from './crownNormals';
 import { createForestFloor, type CrownFootprint } from './forestFloor';
-import { shapeEvergreenCones, splitEvergreenWoodland } from './evergreenWoodland';
+import { coverTrunkTips, shapeEvergreenCones, splitEvergreenWoodland } from './evergreenWoodland';
 import { addSpringFlowers } from './springFlowers';
 import { createSeasonColors, type Season } from './season';
 import { updateSeasonLight } from './seasonalLight';
@@ -822,6 +822,7 @@ export default function SaunaScene({
             setData('evergreenConeCards', String(cones.cards));
             setData('evergreenBranches', String(cones.branches));
             setData('gatheredStrayCards', String(gatherStrayCards(woodland)));
+            setData('trunkTipCards', String(coverTrunkTips(woodland)));
             setData('roundedCrownCards', String(roundWoodlandCrowns(woodland, crowns)));
             forestFloor.update(crowns);
             setData('evergreenTrees', String(splitEvergreenWoodland(woodland)));

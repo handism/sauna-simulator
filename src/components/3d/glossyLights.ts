@@ -119,6 +119,9 @@ const DISK_SEGMENTS = 32;
 type Soft = { core: number; falloff: number; reach: number };
 export const SOFT_GLOSSY: Record<string, Soft> = {
   'V7 water reflection soft strip': { core: 0.7, falloff: 0.25, reach: 1.6 },
+  // Its image looking down into the plunge by day was a saturated white disk with a hard edge.
+  // The water's mirror only: the panes (glass.ts) keep it sharp.
+  'V9 lounge patch of sunlight': { core: 0.3, falloff: 0.5, reach: 2.7 },
   'V10 lounge dusk fill': { core: 0.3, falloff: 0.5, reach: 2.7 },
 };
 /**
@@ -126,8 +129,13 @@ export const SOFT_GLOSSY: Record<string, Soft> = {
  * still lay on the dusk and night water as the brightest thing in view, a saturated cream patch cut
  * sharp along the coping's mirror image. At 0.25 (2026-10-28) a cream trapezoid with that straight
  * upper edge stayed the brightest thing on the water seen from the plunge toward the lounge.
+ * The day's sunlight patch (V9) is about 250 times white: at the surface's 2% it was still a blank
+ * white disk at the bather's feet.
  */
-export const MIRROR_VIEW: Record<string, number> = { 'V10 lounge dusk fill': 0.12 };
+export const MIRROR_VIEW: Record<string, number> = {
+  'V10 lounge dusk fill': 0.12,
+  'V9 lounge patch of sunlight': 0.05,
+};
 /** The half size that the blur's distances are relative to. */
 export const softUnit = (size: number[]) => Math.min(...size) / 2;
 /** Half extents, in `softUnit`s, of the box whose rounded offset the blur measures from (0 for disks). */
