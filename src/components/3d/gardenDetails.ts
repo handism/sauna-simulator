@@ -762,6 +762,8 @@ export function addGardenDetails(root: THREE.Object3D) {
       flower.color.setHex(season === 'spring' ? 0xe8c6cd : season === 'autumn' ? 0xcba657 : 0xc8c1df);
       for (const mesh of flowers) mesh.visible = season !== 'winter';
       tuftMesh.visible = season !== 'winter';
+      // The lawn's added blades too: the snow was full of straw. (Every pass shares the geometry.)
+      meadow.geometry.setDrawRange(0, season === 'winter' ? meadow.lawnFrom : Infinity);
       hazeColor.value.copy(airDay).lerp(airEvening, Math.min(1, timeOfDay));
       hazeColor.value.lerp(airNight, Math.max(0, Math.min(1, timeOfDay - 1)));
       // The clear air's colors are far brighter than the overcast at night (a blue band under the

@@ -25,7 +25,8 @@ export const INTERIOR_BOX = new THREE.Box3(new THREE.Vector3(-6.15, 0, -4.59), n
  * 2.5 cm past its sides with its top at 0.18). No browser light reaches it directly (lighting.ts),
  * and it has its own probe grid (irradiance.ts).
  */
-export const WATER_BOX = new THREE.Box3(new THREE.Vector3(-0.2, 0.15, -4.12), new THREE.Vector3(2.56, 0.765, -0.86));
+// The far side reaches past the groove in the tub's corner (z −4.123), which was lit as dry wall.
+export const WATER_BOX = new THREE.Box3(new THREE.Vector3(-0.2, 0.15, -4.13), new THREE.Vector3(2.56, 0.765, -0.86));
 
 // Blender name, W, linear color, location, local X and local Z (the light shines along -Z), size
 // in meters ([width, height] for rectangles, [diameter] for disks, or [diameter, from, to] for a

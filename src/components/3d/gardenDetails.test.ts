@@ -324,6 +324,31 @@ describe('garden accents', () => {
     disposeTree(root);
   });
 
+  it("shades the deck around the pergola's posts and the table under the cups", () => {
+    const root = new THREE.Group();
+    const part = (name: string, ...parts: THREE.BufferGeometry[]) =>
+      root.add(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ name })));
+    part('V2 | outdoor ash / grain & wear', new THREE.BoxGeometry(10, 0.1, 6).translate(0, 0.02, 0));
+    part('V2 | mineral charcoal stone', new THREE.CylinderGeometry(0.3, 0.3, 0.06, 24).translate(1, 0.51, 1));
+    part(
+      'Blackened bronze',
+      new THREE.BoxGeometry(0.06, 2.94, 0.06).translate(-2, 1.47, 1),
+      new THREE.CylinderGeometry(0.04, 0.04, 0.006, 12).translate(1.1, 0.64, 1),
+      // Not over the table.
+      new THREE.CylinderGeometry(0.04, 0.04, 0.006, 12).translate(3, 0.64, 1),
+    );
+    root.updateMatrixWorld(true);
+    const { contacts, settled } = settleTerraceProps(root);
+    expect(settled).toBe(0);
+    expect(contacts).toHaveLength(2);
+    const [post, cup] = contacts;
+    expect([post[0], post[1]]).toEqual([expect.closeTo(-2), expect.closeTo(1)]);
+    expect(post[8]!(-2, 1)).toBeCloseTo(0.07);
+    expect([cup[0], cup[1]]).toEqual([expect.closeTo(1.1), expect.closeTo(1)]);
+    expect(cup[8]!(1.1, 1)).toBeCloseTo(0.54);
+    disposeTree(root);
+  });
+
   it("finds a sole's long axis and its wider toe end", () => {
     // A sole along a 0.6rad turn: 0.26m long, its toe end (+) 0.1m wide and its heel 0.07m.
     const turn = 0.6;

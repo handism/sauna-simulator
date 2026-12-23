@@ -263,12 +263,15 @@ export function sandalStrap(sole: ReturnType<typeof soleFrame>) {
 export function settleTerraceProps(root: THREE.Object3D) {
   const surfaces: THREE.Mesh[] = [];
   const props: THREE.Mesh[] = [];
+  const stones: THREE.Mesh[] = [];
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || Array.isArray(object.material)) return;
     if (/outdoor ash|locally damp ash|pale mineral paving/i.test(object.material.name)) surfaces.push(object);
+    else if (/mineral charcoal stone/i.test(object.material.name)) stones.push(object);
     else if (/cork sandal sole|blackened bronze/i.test(object.material.name)) props.push(object);
   });
   const surface = createDownwardRay(surfaces, 0.3);
+  const tabletop = createDownwardRay(stones, 0.62);
   // Under a piece's footprint: its center and corners, the highest (a leg may stand over a seam).
   const footing = (box: THREE.Box3) => {
     const heights = [
@@ -303,11 +306,23 @@ export function settleTerraceProps(root: THREE.Object3D) {
       box.getSize(size);
       const x = (box.min.x + box.max.x) / 2;
       const z = (box.min.z + box.max.z) / 2;
+      // The tea in a cup, a thin disc over the side table: the cup's own shade on the stone.
+      if (!sole && size.y < 0.015 && Math.max(size.x, size.z) > 0.05 && Math.max(size.x, size.z) < 0.12) {
+        const table = box.min.y > 0.3 ? tabletop(x, z) : undefined;
+        if (table !== undefined && box.min.y - table < 0.15)
+          contacts.push([x, z, 0, 0, 0.13, 0.75, undefined, 0, () => table]);
+        continue;
+      }
       const top = footing(box);
       if (top === undefined) continue;
       const gap = box.min.y - top;
       const reach = Math.max(size.x, size.z);
       if (!sole && size.y >= 0.6 && reach >= 0.5 && gap > 0.1 && gap < 0.4) rails.push(box);
+      // The pergola's posts, let into the deck.
+      if (!sole && size.y > 2 && reach < 0.12 && gap < 0 && gap > -0.12) {
+        contacts.push([x, z, 0, 0, 0.2, 0.75, undefined, 0, near(top)]);
+        continue;
+      }
       // Soles and legs: a flat piece, or a post no wider than 12cm and lower than 0.6m.
       const leg = !sole && size.y < 0.6 && reach < 0.12;
       if (sole ? size.y > 0.08 : !leg && !(size.y < 0.6 && reach < 0.25)) continue;
@@ -325,7 +340,7 @@ export function settleTerraceProps(root: THREE.Object3D) {
       }
       // Inside the oval sole's outline, so the rectangle's corners do not show past its rim.
       if (sole) {
-        contacts.push([x, z, size.x * 0.35, size.z * 0.4, 0.1, 0.7, undefined, 0, near(top)]);
+        contacts.push([x, z, size.x * 0.35, size.z * 0.4, 0.12, 0.9, undefined, 0, near(top)]);
         const settledWorld = Float32Array.from(world);
         if (gap > 0.003) for (const i of vertices) settledWorld[i * 3 + 1] -= gap;
         straps.push(sandalStrap(soleFrame(settledWorld, vertices)));
