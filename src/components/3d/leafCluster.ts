@@ -391,7 +391,11 @@ export const LEAF_RIM = 0.3;
 // The texels a pixel spans across its footprint's minor axis: far off, many; for a near card seen
 // edge-on, its major axis alone spanned many too, and the far fill and rim showed the card's clear
 // parts as a pale camouflaged rectangle beside the terrace.
+// A mask whose v is offset by LEAF_PLAIN_V (the fern leaflets, fernShape.ts) keeps its own mean coverage
+// at every distance: no far fill, bias or edge-on thinning, which are for the crowns' overlapping cards.
+export const LEAF_PLAIN_V = 2;
 export const LEAF_COVERAGE_GLSL = /* glsl */ `
+float suiLeafCrown( vec2 uv ) { return uv.y < ${(LEAF_PLAIN_V - 0.5).toFixed(1)} ? 1.0 : 0.0; }
 float suiLeafFootprint( vec2 uv ) {
 	vec2 dx = dFdx( uv ) * ${LEAF_FOOTPRINT_TEXELS.toFixed(1)};
 	vec2 dy = dFdy( uv ) * ${LEAF_FOOTPRINT_TEXELS.toFixed(1)};
@@ -406,20 +410,20 @@ float suiLeafFacing( vec2 uv ) {
 float suiLeafCoverage( float alpha, vec2 uv ) {
 	float footprint = suiLeafFootprint( uv );
 	float ramp = max( fwidth( alpha ), ${LEAF_FAR_RAMP.toFixed(2)} * smoothstep( 1.0, 2.0, footprint ) );
-	float cutoff = ${CUTOFF.toFixed(1)} - ${LEAF_FAR_FILL.toFixed(2)} * smoothstep( ${FILL_FROM.toFixed(1)}, ${FILL_TO.toFixed(1)}, footprint );
-	cutoff = mix( cutoff, 1.0 + ramp, 1.0 - smoothstep( ${LEAF_EDGE_ON.to.toFixed(2)}, ${LEAF_EDGE_ON.from.toFixed(2)}, suiLeafFacing( uv ) ) );
+	float cutoff = ${CUTOFF.toFixed(1)} - ${LEAF_FAR_FILL.toFixed(2)} * suiLeafCrown( uv ) * smoothstep( ${FILL_FROM.toFixed(1)}, ${FILL_TO.toFixed(1)}, footprint );
+	cutoff = mix( cutoff, 1.0 + ramp, suiLeafCrown( uv ) - suiLeafCrown( uv ) * smoothstep( ${LEAF_EDGE_ON.to.toFixed(2)}, ${LEAF_EDGE_ON.from.toFixed(2)}, suiLeafFacing( uv ) ) );
 	// Below zero far off (a wide ramp under a low cutoff), the clear parts of a card keep a little
 	// coverage: it joins the leaves into a mass, as measured (docs/3d-qa/crown-fill-far/).
 	return smoothstep( cutoff - ramp, cutoff + ramp, alpha );
 }
 float suiLeafBias( vec2 uv ) {
-	return ${LEAF_FAR_BIAS.toFixed(1)} * smoothstep( ${BIAS_FROM.toFixed(1)}, ${BIAS_TO.toFixed(1)}, suiLeafFootprint( uv ) );
+	return ${LEAF_FAR_BIAS.toFixed(1)} * suiLeafCrown( uv ) * smoothstep( ${BIAS_FROM.toFixed(1)}, ${BIAS_TO.toFixed(1)}, suiLeafFootprint( uv ) );
 }
 // How far a card in its crown's outer shell is lifted, once its leaves are under a pixel.
 float suiLeafRim( vec2 uv ) {
 	float footprint = suiLeafFootprint( uv );
 	float shell = min( floor( uv.x * 0.5 ), ${LEAF_SHELL_LEVELS.toFixed(1)} ) / ${LEAF_SHELL_LEVELS.toFixed(1)};
-	return ${LEAF_RIM.toFixed(2)} * shell * smoothstep( 1.0, 2.0, footprint );
+	return ${LEAF_RIM.toFixed(2)} * suiLeafCrown( uv ) * shell * smoothstep( 1.0, 2.0, footprint );
 }
 `;
 export const TONE_MAPPING = '#include <tonemapping_fragment>';

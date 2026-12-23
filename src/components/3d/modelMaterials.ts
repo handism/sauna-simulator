@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SMALL_LEAF, shapeCanopyLeaves } from './canopyLeafShape';
-import { raiseFernFronds, shapeFernLeaflets } from './fernShape';
+import { createFernTexture, raiseFernFronds, shapeFernLeaflets } from './fernShape';
 import { STEPPING_STONE_MESH } from './gardenGrounding';
 import { MAPLE_LEANING, MAPLE_LEANING_MAX, roundMapleCrowns, tiltMapleLeaves } from './mapleLeafTilt';
 import { applySurfaceDetails, surfaceDetailOf, type SurfaceDetail } from './surfaceDetails';
@@ -212,6 +212,7 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
   let leafClusterMaterials = 0;
   let tiltedMapleLeaves = 0;
   const ferns: THREE.Mesh[] = [];
+  let fernMask: THREE.DataTexture | undefined;
   let findCards: CardFinder | undefined;
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
@@ -234,6 +235,10 @@ export function prepareModel(root: THREE.Object3D): PreparedModelStats {
     if (materials.every((material) => /^V3 \| fern [0-2]$/.test(material.name))) {
       shapeFernLeaflets(object.geometry);
       ferns.push(object);
+      if (object.geometry.userData.suiFernShaped)
+        for (const material of materials)
+          if (material instanceof THREE.MeshStandardMaterial && !material.alphaMap)
+            applyLeafCluster(material, (fernMask ??= createFernTexture()));
     }
     if (materials.every((material) => /^V5 forest leaf \d+$/.test(material.name))) {
       shapeCanopyLeaves(object.geometry);
