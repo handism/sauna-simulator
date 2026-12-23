@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FROND_RAISE, raiseFernFronds, shapeFernLeaflets } from './fernShape';
+import { createFernTexture, FERN_PINNA, fernPinna, FROND_RAISE, raiseFernFronds, shapeFernLeaflets } from './fernShape';
 
 const leaflet = () => {
   const geometry = new THREE.BufferGeometry();
@@ -107,5 +107,32 @@ describe('fern fronds', () => {
     const before = Array.from(meshes[0].geometry.attributes.position.array);
     raiseFernFronds(meshes);
     Array.from(meshes[0].geometry.attributes.position.array).forEach((v, i) => expect(v).toBeCloseTo(before[i], 6));
+  });
+});
+
+describe('the fern pinna mask', () => {
+  it('cuts lobes into the leaflet, within the diamond', () => {
+    const size = 128;
+    const { coverage } = fernPinna(size);
+    const at = (x: number, y: number) => coverage[Math.floor(y * size) * size + Math.floor(x * size)];
+    // The midrib runs from the attachment to near the tip.
+    for (const y of [0.05, 0.3, 0.6, 0.9]) expect(at(0.5, y)).toBeGreaterThanOrEqual(0.5);
+    // Halfway out along one side, lobes and gaps alternate.
+    let turns = 0;
+    for (let y = 1; y < size; y++) if (coverage[y * size + 80] >= 0.5 !== coverage[(y - 1) * size + 80] >= 0.5) turns++;
+    expect(turns).toBeGreaterThanOrEqual(6);
+    // Nothing beyond the diamond's widest points.
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++)
+        if (Math.abs((x + 0.5) / size - 0.5) > FERN_PINNA.half + 0.03) expect(coverage[y * size + x]).toBe(0);
+  });
+
+  it('keeps far leaflets above the cutoff, so they and their shadows do not vanish', () => {
+    const texture = createFernTexture();
+    expect(texture.mipmaps).toHaveLength(8);
+    // About eight texels a leaflet: its middle.
+    const { data, width } = texture.mipmaps[4] as { data: Uint8Array; width: number };
+    expect(width).toBe(8);
+    expect(data[(3 * 8 + 4) * 4 + 1] / 255).toBeGreaterThan(0.5);
   });
 });

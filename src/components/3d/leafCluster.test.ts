@@ -177,7 +177,7 @@ describe('woodland leaf cluster cards', () => {
     );
     expect(LEAF_DOME_GLSL).toContain(`${LEAF_DOME.toFixed(2)} * suiScale`);
     expect(shader.fragmentShader).toContain(
-      `return ${LEAF_FAR_BIAS.toFixed(1)} * smoothstep( 4.0, 8.0, suiLeafFootprint( uv ) );`,
+      `return ${LEAF_FAR_BIAS.toFixed(1)} * suiLeafCrown( uv ) * smoothstep( 4.0, 8.0, suiLeafFootprint( uv ) );`,
     );
     expect(shader.fragmentShader.indexOf(LEAF_SHADED_ALPHA_MAP)).toBeLessThan(
       shader.fragmentShader.indexOf('diffuseColor.a = suiLeafCoverage'),
@@ -188,7 +188,9 @@ describe('woodland leaf cluster cards', () => {
       shader.fragmentShader.indexOf('void main() {'),
     );
     expect(LEAF_COVERAGE_GLSL).toContain('0.20 * smoothstep( 1.0, 2.0, footprint )');
-    expect(LEAF_COVERAGE_GLSL).toContain('float cutoff = 0.5 - 0.32 * smoothstep( 3.0, 7.0, footprint );');
+    expect(LEAF_COVERAGE_GLSL).toContain(
+      'float cutoff = 0.5 - 0.32 * suiLeafCrown( uv ) * smoothstep( 3.0, 7.0, footprint );',
+    );
     expect(LEAF_COVERAGE_GLSL).toContain('smoothstep( cutoff - ramp, cutoff + ramp, alpha )');
     expect(LEAF_FAR_FILL).toBe(0.32);
     expect(LEAF_FAR_RAMP).toBe(0.2);
@@ -197,7 +199,7 @@ describe('woodland leaf cluster cards', () => {
     expect(LEAF_EDGE_ON).toEqual({ from: 0.5, to: 0.15 });
     expect(LEAF_COVERAGE_GLSL).toContain('abs( dx.x * dy.y - dx.y * dy.x ) / major');
     expect(LEAF_COVERAGE_GLSL).toContain(
-      'cutoff = mix( cutoff, 1.0 + ramp, 1.0 - smoothstep( 0.15, 0.50, suiLeafFacing( uv ) ) );',
+      'cutoff = mix( cutoff, 1.0 + ramp, suiLeafCrown( uv ) - suiLeafCrown( uv ) * smoothstep( 0.15, 0.50, suiLeafFacing( uv ) ) );',
     );
     expect(LEAF_COVERAGE_GLSL.indexOf('cutoff = mix(')).toBeLessThan(
       LEAF_COVERAGE_GLSL.indexOf('smoothstep( cutoff - ramp, cutoff + ramp, alpha )'),

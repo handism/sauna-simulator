@@ -13,6 +13,7 @@ import {
   tuckGrassBehindBoulders,
   type Contact,
 } from './gardenGrounding';
+import { shrubSprigGeometry } from './shrubSprig';
 import { RIDGE_GLOW, RIDGE_RELIEF_GLSL, RIDGE_SEGMENTS, ridgeTreeline } from './gardenRidge';
 import type { Season } from './season';
 import { AIR_GLSL } from './aerialPerspective';
@@ -258,13 +259,7 @@ export function addGardenDetails(root: THREE.Object3D) {
         const rise = (leaf + range(0.2, 0.8)) / leaves;
         const reach = Math.sqrt(1 - rise * rise) * size * range(0.78, 1.15);
         const scale = range(0.7, 1.3);
-        const geometry = new THREE.IcosahedronGeometry(1, 0);
-        geometry.scale(0.12 * scale, 0.017 * scale, 0.055 * scale);
-        // A cupped leaf instead of a flat, chunky lozenge; retain the same triangles.
-        const vertices = geometry.attributes.position;
-        for (let v = 0; v < vertices.count; v++)
-          vertices.setY(v, vertices.getY(v) + 0.018 * scale * (vertices.getX(v) / (0.12 * scale)) ** 2);
-        geometry.computeVertexNormals();
+        const geometry = shrubSprigGeometry(scale, leaf);
         geometry.rotateX(range(-0.3, 0.3));
         geometry.rotateZ(Math.sin(a) * 0.4 + range(-0.25, 0.25));
         geometry.rotateY(a);
