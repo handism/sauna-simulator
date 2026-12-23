@@ -48,6 +48,8 @@ if (!begin.includes(SUN_DIFFUSE_ONLY)) {
 // the maple uplight) and up to 1.25x within 45° (V9 on the plunge).
 const SPOT_SMOOTHSTEP = 'return smoothstep( coneCosine, penumbraCosine, angleCosine );';
 export const SPOT_COSINE = 'return saturate( ( angleCosine - coneCosine ) / ( penumbraCosine - coneCosine ) );';
+/** The V9 lounge light's penumbra as drawn, relative to its disk's (see the light). */
+export const LOUNGE_PENUMBRA = 0.45;
 const pars = THREE.ShaderChunk.lights_pars_begin;
 if (!pars.includes(SPOT_COSINE)) {
   if (pars.split(SPOT_SMOOTHSTEP).length !== 2) throw new Error('three lighting chunks changed; update lighting.ts');
@@ -205,8 +207,10 @@ export function createLighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer
   lounge.shadow.camera.far = 20;
   lounge.shadow.bias = -0.0004;
   lounge.shadow.normalBias = 0.03;
-  // Penumbra of the 1.25 m disk (see softShadows.ts).
-  lounge.shadow.radius = spotPenumbra(1, 20, 144, 1.25);
+  // Not in the source: the penumbra of a smaller disk than the 1.25 m one the light has
+  // (softShadows.ts). By day this light outshines the sun on the terrace, and its own penumbra
+  // dissolved every shadow there: the loungers, the table and the pergola stood on an even deck.
+  lounge.shadow.radius = spotPenumbra(1, 20, 144, 1.25 * LOUNGE_PENUMBRA);
   lounge.shadow.autoUpdate = false;
   // Blue-hour accent lights of the source (Blender W, position, direction in glTF axes), all
   // 180° spread disks: P/π candela on the axis with a cosine falloff (SPOT_COSINE). The Daylight

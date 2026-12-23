@@ -16,6 +16,7 @@ import {
   SPOT_COSINE,
   SUN_DIFFUSE_ONLY,
   timeOfDay,
+  LOUNGE_PENUMBRA,
 } from './lighting';
 import { directionalPenumbra, spotPenumbra } from './softShadows';
 
@@ -241,7 +242,9 @@ describe('Cycles lounge light', () => {
     const sun = scene.children.find((child) => child instanceof THREE.DirectionalLight) as THREE.DirectionalLight;
     expect(sun.shadow.radius).toBeCloseTo(directionalPenumbra(sun.shadow.camera, 0.085));
     expect(lounge.shadow.focus * 2 * THREE.MathUtils.radToDeg(lounge.angle)).toBeCloseTo(144);
-    expect(lounge.shadow.radius).toBeCloseTo(spotPenumbra(1, 20, 144, 1.25));
+    // Narrower than the source's disk, so the terrace keeps its shadows by day.
+    expect(lounge.shadow.radius).toBeCloseTo(spotPenumbra(1, 20, 144, 1.25 * LOUNGE_PENUMBRA));
+    expect(LOUNGE_PENUMBRA).toBeLessThan(0.6);
     // The sun shadow covers the garden the Cycles cameras frame.
     expect(sun.shadow.camera.right - sun.shadow.camera.left).toBe(60);
   });

@@ -14,6 +14,8 @@ export const MEADOW_EXTENT = 16;
 export const MEADOW_MATERIAL = 'V9 | layered living moss';
 /** Tufts per square meter near the deck, and the distances (m) over which they thin out to none. */
 const DENSITY = 36;
+/** Tufts per square meter added on the lawn beside the loungers (`loungeLawn`). */
+const LAWN_DENSITY = 55;
 const THIN_FROM = 7;
 const THIN_TO = 16;
 /** Surfaces this far above the ground (m) keep the blades out; higher ones (roofs, crowns) do not. */
@@ -155,6 +157,19 @@ export function meadowDensity(d: number) {
   return DENSITY * (1 - t) * (1 - t);
 }
 
+/**
+ * The lawn beside the loungers, seen from the rest area at 3–8 m: its middle [x, z], and the
+ * distances (m) from it over which the denser blades give way to the rest. Counted from the origin
+ * alone, the lawn nearest to the seat was already thinning out.
+ */
+const LOUNGE_LAWN = [8.5, 1.5] as const;
+const LOUNGE_FADE: [number, number] = [4, 8];
+
+/** 1 on the lawn beside the loungers, 0 away from it. */
+export function loungeLawn(x: number, z: number) {
+  return 1 - smooth(...LOUNGE_FADE, Math.hypot(x - LOUNGE_LAWN[0], z - LOUNGE_LAWN[1]));
+}
+
 interface Blade {
   x: number;
   z: number;
@@ -166,15 +181,19 @@ interface Blade {
   width: number;
   tint: number;
   dry: boolean;
+  /**
+   * One triangle from the root to the tip, for blades whose curve does not show, shaded from a
+   * darker root to a lighter tip, to stand out from the ground.
+   */
+  single: boolean;
 }
 
 /**
  * Collects blades into one non-indexed geometry with position, normal and color. Three triangles
- * each: two tapered sections and a tip; or, with `single`, one from the root to the tip, for blades
- * too far for their curve to show. Normals lean mostly up (with `SUI_CROWN_NORMAL`, not turned
+ * each: two tapered sections and a tip; or one (`Blade.single`). Normals lean mostly up (with `SUI_CROWN_NORMAL`, not turned
  * to the viewer), so a blade seen from behind is lit as the ground it grows from instead of going dark.
  */
-function bladeWriter(single = false) {
+function bladeWriter() {
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
@@ -183,10 +202,10 @@ function bladeWriter(single = false) {
   const along = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   const levels = [0, 0, 0.55, 0.55, 1];
-  const order = single ? [0, 1, 4] : [0, 1, 3, 0, 3, 2, 2, 3, 4];
   let blades = 0;
   return {
-    add({ x, z, y, height, lean, bend, width, tint, dry }: Blade) {
+    add({ x, z, y, height, lean, bend, width, tint, dry, single }: Blade) {
+      const order = single ? [0, 1, 4] : [0, 1, 3, 0, 3, 2, 2, 3, 4];
       along.set(Math.cos(lean), 0, Math.sin(lean));
       across.set(-along.z, 0, along.x);
       const point = (s: number, side: number) => {
@@ -203,7 +222,7 @@ function bladeWriter(single = false) {
       const shade = (s: number) => {
         // Darker at the root, where the neighboring blades shade it; dry blades are straw, green
         // ones a little bluer than the material so the tufts do not read olive against the meadow.
-        // The far tufts' roots are darker and their tips lighter: near the ground's own brightness
+        // The far tufts' (and the lawn's) roots are darker and their tips lighter: near the ground's own brightness
         // all along, a slope three quarters covered with them still read as bare.
         const light = tint * (single ? 0.4 + 0.78 * s : 0.48 + 0.38 * s);
         return dry ? [light * 1.12, light * 1.05, light * 0.78] : [light * 0.92, light, light * 0.82];
@@ -215,6 +234,7 @@ function bladeWriter(single = false) {
       }
       blades++;
     },
+    vertices: () => positions.length / 3,
     finish() {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -226,48 +246,59 @@ function bladeWriter(single = false) {
   };
 }
 
-/** Short blades in small tufts near the deck, thinning out by `THIN_TO`. */
+/**
+ * Short blades in small tufts near the deck, thinning out by `THIN_TO`, and after them (from vertex
+ * `lawnFrom`) those that thicken the lawn beside the loungers: wider tufts of single
+ * triangles (three each cost the rest area's view 7% of its frame).
+ */
 export function meadowBlades(grid: MeadowGrid, random: () => number) {
   const writer = bladeWriter();
   const cellArea = grid.cellSize * grid.cellSize;
-  for (let j = 0; j < grid.size; j++)
-    for (let i = 0; i < grid.size; i++) {
-      const k = j * grid.size + i;
-      if (!grid.open[k]) continue;
-      const cx = (i + 0.5) * grid.cellSize - grid.extent;
-      const cz = (j + 0.5) * grid.cellSize - grid.extent;
-      const distance = Math.hypot(cx, cz);
-      const patch = 0.72 + 0.28 * Math.sin(cx * 1.7 + Math.sin(cz * 0.9)) * Math.sin(cz * 1.3);
-      const expected = meadowDensity(distance) * cellArea * patch;
-      let tufts = Math.floor(expected);
-      if (random() < expected - tufts) tufts++;
-      const lod = Math.min(1, Math.max(0, (distance - THIN_FROM) / (THIN_TO - THIN_FROM)));
-      const minBlades = Math.round(4 - 2 * lod);
-      const bladeSpan = Math.round(5 - 2 * lod);
-      const widthScale = 1 + 0.35 * lod;
-      for (let t = 0; t < tufts; t++) {
-        const tx = cx + (random() - 0.5) * grid.cellSize;
-        const tz = cz + (random() - 0.5) * grid.cellSize;
-        const tuftHeight = 0.08 + random() * 0.13;
-        const tuftTint = 0.7 + random() * 0.22;
-        const dry = random() < 0.07;
-        const count = minBlades + Math.floor(random() * bladeSpan);
-        for (let n = 0; n < count; n++) {
-          const a = random() * Math.PI * 2;
-          const r = Math.sqrt(random()) * 0.06;
-          const height = tuftHeight * (0.6 + random() * 0.55);
-          const lean = random() * Math.PI * 2;
-          const bend = height * (0.15 + random() * 0.45);
-          const width = (0.005 + random() * 0.006) * widthScale;
-          const tint = tuftTint * (0.9 + random() * 0.18);
-          const x = tx + Math.cos(a) * r;
-          const z = tz + Math.sin(a) * r;
-          const y = groundHeight(grid, x, z, grid.height[k]);
-          writer.add({ x, z, y, height, lean, bend, width, tint, dry });
+  const sow = (lawn: boolean) => {
+    for (let j = 0; j < grid.size; j++)
+      for (let i = 0; i < grid.size; i++) {
+        const k = j * grid.size + i;
+        if (!grid.open[k]) continue;
+        const cx = (i + 0.5) * grid.cellSize - grid.extent;
+        const cz = (j + 0.5) * grid.cellSize - grid.extent;
+        const distance = Math.hypot(cx, cz);
+        const patch = 0.72 + 0.28 * Math.sin(cx * 1.7 + Math.sin(cz * 0.9)) * Math.sin(cz * 1.3);
+        const density = lawn ? LAWN_DENSITY * loungeLawn(cx, cz) : meadowDensity(distance);
+        if (lawn && !density) continue;
+        const expected = density * cellArea * patch;
+        let tufts = Math.floor(expected);
+        if (random() < expected - tufts) tufts++;
+        const lod = lawn ? 0 : Math.min(1, Math.max(0, (distance - THIN_FROM) / (THIN_TO - THIN_FROM)));
+        const minBlades = Math.round(4 - 2 * lod);
+        const bladeSpan = Math.round(5 - 2 * lod);
+        const widthScale = 1 + 0.35 * lod;
+        for (let t = 0; t < tufts; t++) {
+          const tx = cx + (random() - 0.5) * grid.cellSize;
+          const tz = cz + (random() - 0.5) * grid.cellSize;
+          const tuftHeight = 0.08 + random() * 0.13;
+          const tuftTint = 0.7 + random() * 0.22;
+          const dry = random() < 0.07;
+          const count = minBlades + Math.floor(random() * bladeSpan);
+          for (let n = 0; n < count; n++) {
+            const a = random() * Math.PI * 2;
+            const r = Math.sqrt(random()) * (lawn ? 0.11 : 0.06);
+            const height = tuftHeight * (0.6 + random() * 0.55);
+            const lean = random() * Math.PI * 2;
+            const bend = height * (0.15 + random() * 0.45);
+            const width = (0.005 + random() * 0.006) * widthScale;
+            const tint = tuftTint * (lawn ? 0.78 + random() * 0.4 : 0.9 + random() * 0.18);
+            const x = tx + Math.cos(a) * r;
+            const z = tz + Math.sin(a) * r;
+            const y = groundHeight(grid, x, z, grid.height[k]);
+            writer.add({ x, z, y, height, lean, bend, width, tint, dry, single: lawn });
+          }
         }
       }
-    }
-  return writer.finish();
+  };
+  sow(false);
+  const lawnFrom = writer.vertices();
+  sow(true);
+  return { ...writer.finish(), lawnFrom };
 }
 
 /** Half side (m) and spacing (m) of the coarser grid for the wild tufts out in the meadow. */
@@ -311,7 +342,7 @@ export function tuftDensity(x: number, z: number, d = Math.hypot(x, z)) {
  * the same count allowed a third of the blades, which stood as lone tufts on a painted slope.
  */
 export function meadowTufts(grid: MeadowGrid, random: () => number) {
-  const writer = bladeWriter(true);
+  const writer = bladeWriter();
   const cellArea = grid.cellSize * grid.cellSize;
   for (let j = 0; j < grid.size; j++)
     for (let i = 0; i < grid.size; i++) {
@@ -344,7 +375,7 @@ export function meadowTufts(grid: MeadowGrid, random: () => number) {
           const x = tx + Math.cos(a) * r;
           const z = tz + Math.sin(a) * r;
           const y = groundHeight(grid, x, z, grid.height[k]);
-          writer.add({ x, z, y, height, lean, bend, width, tint, dry });
+          writer.add({ x, z, y, height, lean, bend, width, tint, dry, single: true });
         }
       }
     }

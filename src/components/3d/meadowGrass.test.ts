@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   groundHeight,
+  loungeLawn,
   MEADOW_CELL,
   MEADOW_EXTENT,
   MEADOW_MATERIAL,
@@ -66,13 +67,13 @@ describe('meadow grass', () => {
     expect(meadowDensity(30)).toBe(0);
   });
 
-  it('roots blades on the ground of open cells, three triangles each, leaning up-lit', () => {
+  it('roots blades on the ground of open cells, three triangles each (one on the lawn), leaning up-lit', () => {
     const ground = plane(MEADOW_MATERIAL, 40, 0.5);
     const grid = meadowGrid([ground], []);
-    const { geometry, blades } = meadowBlades(grid, seeded());
+    const { geometry, blades, lawnFrom } = meadowBlades(grid, seeded());
     const position = geometry.attributes.position;
     expect(blades).toBeGreaterThan(1000);
-    expect(position.count).toBe(blades * 9);
+    expect(position.count).toBe(lawnFrom + (blades - lawnFrom / 9) * 3);
     let low = Infinity,
       high = -Infinity,
       far = 0;
@@ -86,6 +87,17 @@ describe('meadow grass', () => {
     expect(far).toBeLessThan(16.5);
     const normal = geometry.attributes.normal;
     for (let v = 0; v < normal.count; v += 97) expect(normal.getY(v)).toBeGreaterThan(0.9);
+  });
+
+  it('thickens the lawn beside the loungers with blades of their own, last in the geometry', () => {
+    expect(loungeLawn(8.5, 1.5)).toBe(1);
+    expect(loungeLawn(0, 0)).toBe(0);
+    const { geometry, blades, lawnFrom } = meadowBlades(meadowGrid([plane(MEADOW_MATERIAL, 40)], []), seeded());
+    expect(lawnFrom).toBeGreaterThan(9000);
+    expect(blades).toBeGreaterThan(lawnFrom / 9 + 1000);
+    const position = geometry.attributes.position;
+    for (let v = lawnFrom; v < position.count; v += 97)
+      expect(Math.hypot(position.getX(v) - 8.5, position.getZ(v) - 1.5)).toBeLessThan(8.6);
   });
 
   it('places nothing where no cell is open', () => {

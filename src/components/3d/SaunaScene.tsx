@@ -15,6 +15,7 @@ import { createSteam, LIFETIME_SECONDS } from './steam';
 import { createSteamHaze, hazeColor } from './steamHaze';
 import { updateShimmer } from './heatShimmer';
 import { addGardenDetails } from './gardenDetails';
+import { closeTerrainSeams } from './terrainSeam';
 import { IMPOSTOR_FILE } from './farForest';
 import { gatherStrayCards, roundWoodlandCrowns } from './crownNormals';
 import { createForestFloor, type CrownFootprint } from './forestFloor';
@@ -470,6 +471,7 @@ export default function SaunaScene({
         setData('spoutTrough', String(addSpoutTrough(gltf.scene, definition.water.spout[0])));
         // Before the garden details, which sink the split stepping stones and shade them.
         setData('steppingStoneTriangles', String(exposeSteppingStones(gltf.scene)));
+        setData('terrainSeamTriangles', String(closeTerrainSeams(gltf.scene)));
         const gardenDetails = addGardenDetails(gltf.scene);
         setData('courtyardPlantTriangles', String(addCourtyardPlant(gltf.scene)));
         setData('tuckedGrass', String(gardenDetails.tuckedGrass));
