@@ -9,8 +9,10 @@ export function surfaceDetailOf(name: string): SurfaceDetail | null {
   if (/^V2 \| outdoor ash \/ grain & wear$|^V7 \| locally damp ash(?:\.\d+)?$/.test(name)) return 'deck';
   if (['V2 | mineral charcoal stone', 'V2 | pale mineral paving', 'Garden mineral charcoal stone'].includes(name))
     return 'stone';
-  // The rolling moss terrain and the forest floor around it; the moss garden by the opening keeps its flat color.
-  if (['V9 | layered living moss', 'V3 | moss and woodland earth'].includes(name)) return 'ground';
+  // The rolling moss terrain, the forest floor around it and the moss garden behind the courtyard
+  // wall's window (in its flat color it was a bare green sheet, summer green in autumn too).
+  if (['V9 | layered living moss', 'V3 | moss and woodland earth', 'V7 | shaded moss garden'].includes(name))
+    return 'ground';
   // Materials whose source FBM noise ramps were flattened to their mean color at export (`procedural_flat_color`).
   if (name === 'Warm limestone plaster') return 'plaster';
   if (name === 'Unbleached linen') return 'linen';

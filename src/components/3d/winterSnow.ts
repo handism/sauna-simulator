@@ -119,8 +119,13 @@ const SNOW = /* glsl */ `
       + (suiSnowFiltered(suiSnowP.xz * vec2(9.0, 4.0) + 6.1) - 0.5) * ${(DECK_SNOW.fray * 0.45).toFixed(3)}
       + (suiSnowFiltered(suiSnowP.xz * 40.0) - 0.5) * ${(DECK_SNOW.fray * 0.25).toFixed(3)};
     float suiInside = suiSnowP.z - (${DECK_BOARDS.end.toFixed(3)} - suiReach) + suiFray;
-    // Loose clumps on the boards just in front of the edge, fewer further in.
-    float suiClump = smoothstep(0.66, 0.74, suiSnowFiltered(suiSnowP.xz * vec2(7.0, 4.0) + 9.4) + 0.12 * suiInside / ${DECK_SNOW.clumps.toFixed(2)})
+    // Loose clumps on the boards just in front of the edge, fewer further in. Three turned, bent
+    // octaves: one octave along the axes cut its lattice's cells out as white rectangles.
+    vec2 suiClumpP = mat2(0.8, 0.6, -0.6, 0.8) * suiSnowP.xz;
+    suiClumpP += 0.05 * (vec2(suiSnowNoise(suiClumpP * 9.0 + 3.3), suiSnowNoise(suiClumpP * 9.0 + 27.1)) - 0.5);
+    float suiClumpNoise = suiSnowFiltered(suiClumpP * 6.5 + 9.4) * 0.55
+      + suiSnowFiltered(mat2(0.6, 0.8, -0.8, 0.6) * suiClumpP * 15.0 + 1.7) * 0.3 + suiSnowFiltered(suiClumpP * 38.0) * 0.15;
+    float suiClump = smoothstep(0.6, 0.68, suiClumpNoise + 0.12 * suiInside / ${DECK_SNOW.clumps.toFixed(2)})
       * (1.0 - smoothstep(0.0, ${DECK_SNOW.clumps.toFixed(2)}, -suiInside));
     suiOpenDeck = max(smoothstep(0.0, ${DECK_SNOW.thin.toFixed(2)}, suiInside), suiClump * step(suiInside, 0.0));
     // Only under the roofs' line, in winter, where the boards are bare (uniform and position branches).

@@ -559,9 +559,10 @@ export const DISK_WIDENING = 0.25;
  * Not in the source, as drawn only (the reference functions keep the source's): the floor highlights'
  * share, and the width (m) inside the water's outline over which a path's exit fades instead of
  * being cut. At dusk the lounge fill's highlight lay on the floor as a flat cream slab, brighter than
- * anything around it, its edge along the coping's cut-off stepping with the waves.
+ * anything around it, its edge along the coping's cut-off stepping with the waves. By day the
+ * sunlight patch's lay around its image in the mirror as a pale ring a meter across.
  */
-export const WET_HIGHLIGHT_VIEW = 0.6;
+export const WET_HIGHLIGHT_VIEW: Record<string, number> = { [SUNLIGHT]: 0.15, 'V10 lounge dusk fill': 0.6 };
 /**
  * Not in the source, as drawn only (bottomLightRadiance keeps the source's): the share of the lights
  * the bottom's reflected view sees, the heights (m) below and above the rim over which a view
@@ -812,7 +813,7 @@ void suiWetSpecular( const in int index, const in vec3 color, const in vec3 ligh
 	float alpha = pow2( material.roughness );
 	PhysicalMaterial disk = material;
 	disk.roughness = sqrt( sqrt( alpha * alpha + ${f(DISK_WIDENING)} * spread * spread ) );
-	reflectedLight.directSpecular += ${f(WET_HIGHLIGHT_VIEW)} * fade * saturate( dot( normal, lightDirection ) ) * color * through * ( ${pick(lights.map(({ scale }) => f(scale)))} ) *
+	reflectedLight.directSpecular += fade * saturate( dot( normal, lightDirection ) ) * color * through * ( ${pick(lights.map(({ name, scale }) => f(scale * WET_HIGHLIGHT_VIEW[name])))} ) *
 		BRDF_GGX( lightDirection, viewDir, normal, disk ) * material.multiScatteringCompensation;
 }
 #endif

@@ -6,6 +6,7 @@ import {
   MEADOW_CELL,
   MEADOW_EXTENT,
   MEADOW_MATERIAL,
+  WINDOW_MOSS,
   meadowBlades,
   meadowDensity,
   meadowGrid,
@@ -31,6 +32,12 @@ const seeded = () => {
 };
 
 describe('meadow grass', () => {
+  it('takes the moss garden behind the window as meadow, but not the forest floor', () => {
+    const open = (name: string) => meadowGrid([plane(name, 40)], []).open.some((v) => v === 1);
+    expect(open(WINDOW_MOSS)).toBe(true);
+    expect(open('V3 | moss and woodland earth')).toBe(false);
+  });
+
   it('grids the ground height and keeps the meadow open only where nothing stands on it', () => {
     const ground = plane(MEADOW_MATERIAL, 40, 0.3);
     const stone = plane('V2 | pale mineral paving', 2, 0.35, 8, 8);
