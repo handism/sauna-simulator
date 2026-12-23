@@ -130,11 +130,12 @@ export const SOFT_GLOSSY: Record<string, Soft> = {
  * sharp along the coping's mirror image. At 0.25 (2026-10-28) a cream trapezoid with that straight
  * upper edge stayed the brightest thing on the water seen from the plunge toward the lounge.
  * The day's sunlight patch (V9) is about 250 times white: at the surface's 2% it was still a blank
- * white disk at the bather's feet.
+ * white disk at the bather's feet. At 0.05 its core was still a white spot in the middle of the pool:
+ * a lamp nobody can see, where the sun is not.
  */
 export const MIRROR_VIEW: Record<string, number> = {
   'V10 lounge dusk fill': 0.12,
-  'V9 lounge patch of sunlight': 0.05,
+  'V9 lounge patch of sunlight': 0.01,
 };
 /** The half size that the blur's distances are relative to. */
 export const softUnit = (size: number[]) => Math.min(...size) / 2;

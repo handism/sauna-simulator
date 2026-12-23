@@ -12,6 +12,8 @@ export const MEADOW_CELL = 0.25;
 export const MEADOW_EXTENT = 16;
 /** The terrain material that takes blades: the rolling moss meadow, not the forest floor or gravel. */
 export const MEADOW_MATERIAL = 'V9 | layered living moss';
+/** The moss garden behind the courtyard wall's window, which takes them too. */
+export const WINDOW_MOSS = 'V7 | shaded moss garden';
 /** Tufts per square meter near the deck, and the distances (m) over which they thin out to none. */
 const DENSITY = 36;
 /** Tufts per square meter added on the lawn beside the loungers (`loungeLawn`). */
@@ -97,7 +99,7 @@ export function meadowGrid(
   const height = new Float32Array(size * size).fill(NaN);
   const meadow = new Uint8Array(size * size);
   for (const mesh of terrain) {
-    const isMeadow = !Array.isArray(mesh.material) && mesh.material.name === MEADOW_MATERIAL;
+    const isMeadow = !Array.isArray(mesh.material) && [MEADOW_MATERIAL, WINDOW_MOSS].includes(mesh.material.name);
     eachTriangle(mesh, (a, b, c) =>
       rasterize(a, b, c, shape, (i, j, y) => {
         const k = j * size + i;

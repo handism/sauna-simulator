@@ -20,6 +20,7 @@ describe('deck, stone and procedural flat-color surface details', () => {
     expect(surfaceDetailOf('Garden mineral charcoal stone')).toBe('stone');
     expect(surfaceDetailOf('V9 | layered living moss')).toBe('ground');
     expect(surfaceDetailOf('V3 | moss and woodland earth')).toBe('ground');
+    expect(surfaceDetailOf('V7 | shaded moss garden')).toBe('ground');
     expect(surfaceDetailOf('Warm limestone plaster')).toBe('plaster');
     expect(surfaceDetailOf('Unbleached linen')).toBe('linen');
     expect(surfaceDetailOf('V7 | oatmeal woven towel')).toBe('towel');
@@ -32,7 +33,6 @@ describe('deck, stone and procedural flat-color surface details', () => {
       'Teal glazed pool tile',
       'Low iron architectural glass',
       'V10 | submerged light / V9 | quiet honed stone / V2 | mineral c',
-      'V7 | shaded moss garden',
     ])
       expect(surfaceDetailOf(name)).toBeNull();
   });
