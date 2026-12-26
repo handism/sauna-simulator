@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { directionalPenumbra, spotPenumbra } from './softShadows';
 import { createInteriorLights } from './interiorLights';
-import { createIrradianceUniforms } from './irradiance';
+import { GROUND_BOUNCE, OVERCAST_TINT, createIrradianceUniforms } from './irradiance';
 import { createSky } from './sky';
 import { LEAF_TRANSMIT_GLSL } from './foliage';
 
@@ -133,7 +133,11 @@ export const ROOM_DUSK_EXPOSURE = [0, -0.4, -0.65];
 export const RAIN_EXPOSURE = [0.9, 0.3, 0.1];
 /** Overcast sky radiance (linear) at its base; slightly blue grey. */
 export const RAIN_SKY = [0.24, 0.06, 0.012];
-const RAIN_SKY_TINT = [0.92, 0.97, 1.06];
+/**
+ * Irradiance of the open overcast sky by day onto an upward face outdoors: about π × RAIN_SKY, as an
+ * even sky of that radiance gives. It replaces the dimmed probes there (irradiance.ts suiOvercastDay).
+ */
+export const OVERCAST_DAY_IRRADIANCE = 0.8;
 /** Seconds of the exponential approach of the weather (and of the time of day). */
 const SMOOTHING_SECONDS = 1.4;
 
@@ -285,6 +289,8 @@ export function createLighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer
   let snow = 0;
   return {
     irradiance,
+    /** The terrace's lamp at dusk and night ('V10 lounge dusk fill'), which lights the falling snow too. */
+    duskLounge,
     setShadowSize(size: number) {
       for (const light of shadowLights) {
         light.castShadow = size > 0;
@@ -376,13 +382,18 @@ export function createLighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer
       // Blue hour and Night share the powers of every light but the sun and the baked sky fills.
       const dusk = 1 - weights[0];
       const sky0 = dot(weights, RAIN_SKY);
-      overcast.setRGB(sky0 * RAIN_SKY_TINT[0], sky0 * RAIN_SKY_TINT[1], sky0 * RAIN_SKY_TINT[2]);
+      overcast.setRGB(sky0 * OVERCAST_TINT[0], sky0 * OVERCAST_TINT[1], sky0 * OVERCAST_TINT[2]);
       sky.update(dusk, weights[2], clouds, overcast);
       irradiance.suiOvercast.value.set(
         THREE.MathUtils.lerp(1, dot(weights, RAIN_PROBES), clouds),
         THREE.MathUtils.lerp(1, dot(weights, RAIN_INDOOR), clouds),
         RAIN_DESATURATION * clouds,
         1 - clouds,
+      );
+      irradiance.suiOvercastSky.value.set(
+        weights[0] * clouds,
+        OVERCAST_DAY_IRRADIANCE,
+        THREE.MathUtils.lerp(GROUND_BOUNCE.grass, GROUND_BOUNCE.snow, groundSnow),
       );
       // Every light uses the source values of each scene; the probes mix the bakes.
       irradiance.suiIrradianceEvening.value = dusk;

@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createRain, dropPosition, FALLS, RAIN_DROPS, RAIN_SPAN, RAIN_SPEED, rainReaches } from './rain';
 import { INTERIOR_BOX } from './interiorLights';
+import { createIrradianceUniforms } from './irradiance';
+
+function setup(kind: 'rain' | 'snow') {
+  const irradiance = createIrradianceUniforms();
+  const lamp = new THREE.SpotLight('#ffffff', 5);
+  lamp.position.set(6, 3, 1);
+  lamp.target.position.set(6, 0, 1);
+  return { ...createRain(kind, irradiance, lamp), irradiance, lamp };
+}
 
 describe('rain', () => {
   it('keeps every drop in the box around the camera, falling and wrapping in place', () => {
@@ -56,7 +65,7 @@ describe('rain', () => {
     expect(rainReaches(4.3, -2)).toBe(true);
   });
   it('is one transparent mesh, hidden while the sky is clear', () => {
-    const rain = createRain();
+    const rain = setup('rain');
     const geometry = rain.mesh.geometry;
     expect(geometry.getAttribute('seed').count).toBe(RAIN_DROPS * 4);
     expect(geometry.getIndex()!.count).toBe(RAIN_DROPS * 6);
@@ -76,12 +85,28 @@ describe('rain', () => {
     expect(material.uniforms.suiRainAmount.value).toBe(0.5);
     expect(material.uniforms.suiRainCenter.value.toArray()).toEqual([4, -2]);
   });
+  it('lights the flakes by the probes around them and the lamp of the terrace', () => {
+    const { mesh, irradiance, lamp, update } = setup('snow');
+    const { uniforms, defines } = mesh.material as THREE.ShaderMaterial;
+    // The scene's own uniform objects: the time of day and the season reach the flakes.
+    expect(uniforms.suiIrradianceNight).toBe(irradiance.suiIrradianceNight);
+    expect(uniforms.suiProbeCourtyard).toBe(irradiance.suiProbeCourtyard);
+    expect(defines).toHaveProperty('SUI_IRRADIANCE');
+    expect(uniforms.suiRainLampDirection.value.toArray()).toEqual([0, -1, 0]);
+    const camera = new THREE.PerspectiveCamera();
+    update(1, new THREE.Color(), camera, 0);
+    expect(uniforms.suiRainLamp.value.r).toBeCloseTo(5);
+    // The light quality turns the lamp off.
+    lamp.visible = false;
+    update(1, new THREE.Color(), camera, 0);
+    expect(uniforms.suiRainLamp.value.r).toBe(0);
+  });
   it('makes the snow a separate mesh of round flakes', () => {
-    const snow = createRain('snow');
+    const snow = setup('snow');
     expect(snow.mesh.name).toBe('snow');
     expect(snow.mesh.geometry.getAttribute('seed').count).toBe(FALLS.snow.count * 4);
     const material = snow.mesh.material as THREE.ShaderMaterial;
     expect(material.fragmentShader).toContain('A soft round flake');
-    expect((createRain('rain').mesh.material as THREE.ShaderMaterial).fragmentShader).not.toContain('flake');
+    expect((setup('rain').mesh.material as THREE.ShaderMaterial).fragmentShader).not.toContain('flake');
   });
 });

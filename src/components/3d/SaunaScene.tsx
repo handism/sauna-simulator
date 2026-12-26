@@ -263,8 +263,8 @@ export default function SaunaScene({
     camera.layers.enable(STEAM_LAYER);
     scene.add(steam.points);
     // Like the steam, the main camera alone sees the rain: in the mirror it would redraw every frame.
-    const rain = createRain('rain');
-    const snow = createRain('snow');
+    const rain = createRain('rain', lighting.irradiance, lighting.duskLounge);
+    const snow = createRain('snow', lighting.irradiance, lighting.duskLounge);
     for (const fall of [rain, snow]) {
       fall.mesh.layers.set(STEAM_LAYER);
       scene.add(fall.mesh);
