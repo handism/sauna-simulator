@@ -45,7 +45,7 @@ export async function holdRatio(page: Page, scene: Locator, ratio: string, quali
   if (ratio === String(QUALITY[quality].pixelRatio)) {
     await frames(page, 'hold');
     await chooseSceneSetting(page, '3Dの画質', 'low');
-    await expect(scene).toHaveAttribute('data-pixel-ratio', '1');
+    await expect(scene).toHaveAttribute('data-pixel-ratio', String(QUALITY.low.pixelRatio));
     await chooseSceneSetting(page, '3Dの画質', quality);
   } else {
     await frames(page, 'slow');

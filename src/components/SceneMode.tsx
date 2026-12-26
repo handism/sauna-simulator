@@ -25,8 +25,8 @@ function viewQuery(): ViewMode | null {
   const query = new URLSearchParams(window.location.search).get('view');
   return query === '3d' || query === '2d' ? query : null;
 }
-// 画質は利用者に選ばせない（標準から動的解像度が下げる）。計測（e2e・診断）だけが ?quality で
-// 選択肢を出し、保存した値か ?quality=<画質> を使う
+// 利用者が選ぶのは標準と軽量（性能の低いPC向け）だけ。高精細は計測（e2e・診断）が ?quality を
+// 付けたときだけ選択肢に出し、保存した値か ?quality=<画質> を使う
 function qualityQuery(): QualityMode | 'stored' | null {
   const query = new URLSearchParams(window.location.search).get('quality');
   if (query === null) return null;
@@ -34,8 +34,9 @@ function qualityQuery(): QualityMode | 'stored' | null {
 }
 function initialQuality(): QualityMode {
   const query = qualityQuery();
-  if (query === null) return 'standard';
-  return query === 'stored' ? readPreference<QualityMode>(QUALITY_KEY, QUALITY_VALUES, 'standard') : query;
+  if (query !== null && query !== 'stored') return query;
+  const allowed = (query === null ? QUALITY_OPTIONS : MEASURED_QUALITY_OPTIONS).map(([value]) => value);
+  return readPreference<QualityMode>(QUALITY_KEY, allowed, 'standard');
 }
 function initialSceneMode(): boolean {
   return (viewQuery() ?? readPreference<ViewMode>(STORAGE_KEY, ['2d', '3d'], '2d')) === '3d';
@@ -93,10 +94,13 @@ const LIGHTING_OPTIONS = [
   ['night', '夜'],
 ] as const satisfies readonly (readonly [LightingMode, string])[];
 const QUALITY_OPTIONS = [
-  ['low', '軽量'],
   ['standard', '標準'],
-  ['high', '高精細'],
+  ['low', '軽量（低負荷）'],
 ] as const satisfies readonly (readonly [QualityMode, string])[];
+const MEASURED_QUALITY_OPTIONS = [...QUALITY_OPTIONS, ['high', '高精細']] as const satisfies readonly (readonly [
+  QualityMode,
+  string,
+])[];
 const WEATHER_OPTIONS = [
   ['clear', '晴れ'],
   ['rain', '雨'],
@@ -111,7 +115,7 @@ const SEASON_OPTIONS = [
 const SEASON_VALUES = SEASON_OPTIONS.map(([value]) => value);
 const LIGHTING_VALUES = LIGHTING_OPTIONS.map(([value]) => value);
 const WEATHER_VALUES = WEATHER_OPTIONS.map(([value]) => value);
-const QUALITY_VALUES = QUALITY_OPTIONS.map(([value]) => value);
+const QUALITY_VALUES = MEASURED_QUALITY_OPTIONS.map(([value]) => value);
 /** Whole percents, rounded down so 100 means every byte has arrived. */
 const toPercent = (fraction: number | null) => (fraction === null ? null : Math.floor(fraction * 100));
 // The figure changes with each piece of a download: the status region would read every one aloud.
@@ -249,7 +253,7 @@ export default function SceneMode({
 }) {
   const [lightingMode, setLightingMode] = usePreference<LightingMode>(LIGHTING_KEY, LIGHTING_VALUES, 'auto');
   const [quality, setQualityState] = useState(initialQuality);
-  const [qualityChoice] = useState(() => qualityQuery() !== null);
+  const [measured] = useState(() => qualityQuery() !== null);
   const setQuality = (next: QualityMode) => {
     setQualityState(next);
     writePreference(QUALITY_KEY, next);
@@ -312,15 +316,13 @@ export default function SceneMode({
                 options={LIGHTING_OPTIONS}
                 onChange={setLightingMode}
               />
-              {qualityChoice && (
-                <PreferenceSelect
-                  label="画質"
-                  ariaLabel="3Dの画質"
-                  value={quality}
-                  options={QUALITY_OPTIONS}
-                  onChange={setQuality}
-                />
-              )}
+              <PreferenceSelect
+                label="画質"
+                ariaLabel="3Dの画質"
+                value={quality}
+                options={measured ? MEASURED_QUALITY_OPTIONS : QUALITY_OPTIONS}
+                onChange={setQuality}
+              />
               {stage === 'start' && <span>入室すると3Dで体験できます</span>}
             </>
           )}

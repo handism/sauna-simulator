@@ -55,7 +55,7 @@ import { createHdrOutput, createRenderer, type RenderStats } from './hdrOutput';
 import { createDepthPrepass } from './depthPrepass';
 import { createMirrorUniforms, createPlanarReflection, type PlanarReflection } from './planarReflection';
 import { createShadowMask } from './shadowMask';
-import { createDynamicResolution } from './dynamicResolution';
+import { BUDGET_MS, createDynamicResolution } from './dynamicResolution';
 import { createFrameRate } from './frameRate';
 import { startSceneWarmup } from './sceneWarmup';
 import { addWinterTwigs } from './winterTwigs';
@@ -280,13 +280,13 @@ export default function SaunaScene({
     };
     loylyEvents.addEventListener('loyly', onLoyly);
     const metrics = createFrameMetrics(element);
-    // The pixel ratio steps down from the quality's while frames miss 60 fps (dynamicResolution.ts);
+    // The pixel ratio steps down from the quality's while frames miss its rate (dynamicResolution.ts);
     // ?resolution=fixed keeps the quality's, for frame cost measurements at a set ratio.
     const query = new URLSearchParams(window.location.search);
     const resolution = query.get('resolution') === 'fixed' ? null : createDynamicResolution(1);
     setData('resolution', resolution ? 'auto' : 'fixed');
-    // A still view draws at 30 fps (frameRate.ts); ?frameRate=full draws every frame, for frame
-    // cost measurements and tests that drive the animation frames themselves.
+    // A still view draws at the quality's lower rate (frameRate.ts); ?frameRate=full draws every
+    // frame, for frame cost measurements and tests that drive the animation frames themselves.
     const frameRate = query.get('frameRate') === 'full' ? null : createFrameRate();
     setData('frameRate', frameRate ? 'auto' : 'full');
     const reviewCamera = query.get('camera') === 'review';
@@ -312,7 +312,9 @@ export default function SaunaScene({
       applied = qualityRef.current;
       const preset = QUALITY[applied];
       const largest = Math.min(window.devicePixelRatio, preset.pixelRatio);
-      resolution?.reset(largest);
+      resolution?.reset(largest, preset.minPixelRatio);
+      frameRate?.setRates(preset.idleFps, preset.maxFps);
+      output.setSamples(preset.samples);
       renderer.setPixelRatio(resolution?.pixelRatio ?? largest);
       lighting.setShadowSize(preset.shadowSize);
       lighting.setDuskLights(preset.duskLights);
@@ -898,10 +900,16 @@ export default function SaunaScene({
             frameRate?.hold(now);
           }
           if (frameRate && !frameRate.draw(now)) return;
-          // The resolution follows the full rate's frames only: 30 fps is not a slow GPU.
+          // The resolution follows the full rate's frames only: 30 fps is not a slow GPU. The low
+          // quality's follows the still view's too, against that rate's own interval.
+          const preset = QUALITY[applied];
           const capped = frameRate !== null && !frameRate.full(now);
-          if (capped) resolution?.pause();
-          const ratio = capped ? null : (resolution?.frame(now) ?? null);
+          let ratio: number | null = null;
+          if (capped && preset.minPixelRatio === null) resolution?.pause();
+          else if (resolution)
+            ratio = capped
+              ? resolution.frame(now, 1000 / preset.idleFps, false)
+              : resolution.frame(now, Math.max(BUDGET_MS, 1000 / preset.maxFps));
           if (ratio !== null) {
             renderer.setPixelRatio(ratio);
             setData('pixelRatio', String(renderer.getPixelRatio()));

@@ -104,6 +104,20 @@ describe('HDR output', () => {
     expect(quad.material.uniforms.tScene.value).toBe(scene?.texture);
   });
 
+  it("takes a quality's samples, allocating the target again only when they change", () => {
+    const { renderer, targets } = fakeRenderer(true);
+    const output = createHdrOutput(renderer);
+    const camera = new THREE.PerspectiveCamera();
+    output.render(new THREE.Scene(), camera);
+    const scene = targets[1]!;
+    let released = 0;
+    scene.addEventListener('dispose', () => released++);
+    output.setSamples(4);
+    expect(released).toBe(0);
+    output.setSamples(2);
+    expect([scene.samples, released]).toEqual([2, 1]);
+  });
+
   it('falls back to per-material tone mapping without half-float color buffers', () => {
     const { renderer, targets, passes } = fakeRenderer(false);
     const output = createHdrOutput(renderer);

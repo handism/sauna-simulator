@@ -93,8 +93,8 @@ for (const width of [320, 390]) {
     await page.goto('?sound=off&view=3d');
     await openSceneSettings(page);
     await expect(page.getByLabel('3Dの時間帯')).toBeInViewport({ ratio: 1 });
-    // The quality is not a visitor's choice (the dynamic resolution adapts the standard preset).
-    await expect(page.getByLabel('3Dの画質')).toHaveCount(0);
+    // The high quality is for measurements (?quality).
+    await expect(page.getByLabel('3Dの画質').locator('option')).toHaveText(['標準', '軽量（低負荷）']);
     await expect(page.getByRole('link', { name: '素材クレジット' })).toBeVisible();
     await page.getByLabel('3Dの時間帯').selectOption('night');
     await page.screenshot({ path: info.outputPath('primary-settings.png') });
