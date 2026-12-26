@@ -190,15 +190,31 @@ describe('3D mode lifecycle', () => {
     expect(localStorage.getItem('sui-lighting-mode')).toBe('night');
     expect(screen.getByRole('button', { name: 'simulate context loss' })).toHaveAttribute('data-lighting', 'night');
   });
-  it('leaves the quality to the standard preset unless a measurement asks with ?quality', async () => {
+  it('offers the standard and light qualities, and keeps the light one chosen', async () => {
     localStorage.setItem('sui-view-mode', '3d');
-    localStorage.setItem('sui-quality', 'low');
+    const events = new EventTarget();
+    const view = render(<SceneMode audio={audio} stage="sauna" loylyEvents={events} />);
+    const scene = await screen.findByRole('button', { name: 'simulate context loss' });
+    expect(scene).toHaveAttribute('data-quality', 'standard');
+    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: '3Dの画質' });
+    expect([...select.options].map((option) => option.value)).toEqual(['standard', 'low']);
+    fireEvent.change(select, { target: { value: 'low' } });
+    expect(scene).toHaveAttribute('data-quality', 'low');
+    view.unmount();
+    render(<SceneMode audio={audio} stage="sauna" loylyEvents={events} />);
+    expect(await screen.findByRole('button', { name: 'simulate context loss' })).toHaveAttribute('data-quality', 'low');
+    fireEvent.click(screen.getByRole('button', { name: '2Dに切り替え' }));
+    expect(screen.queryByRole('combobox', { name: '3Dの画質' })).not.toBeInTheDocument();
+  });
+  it('leaves the high quality to measurements with ?quality', async () => {
+    localStorage.setItem('sui-view-mode', '3d');
+    localStorage.setItem('sui-quality', 'high');
     const plain = render(<SceneMode audio={audio} stage="sauna" loylyEvents={new EventTarget()} />);
     expect(await screen.findByRole('button', { name: 'simulate context loss' })).toHaveAttribute(
       'data-quality',
       'standard',
     );
-    expect(screen.queryByRole('combobox', { name: '3Dの画質' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '高精細' })).not.toBeInTheDocument();
     plain.unmount();
     window.history.replaceState(null, '', '?quality=high');
     const query = render(<SceneMode audio={audio} stage="sauna" loylyEvents={new EventTarget()} />);

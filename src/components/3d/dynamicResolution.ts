@@ -11,31 +11,36 @@
 // stay as slow: a step down that does not make them faster is undone, and steps down are held for
 // a while instead of sinking to the lowest ratio for nothing. The hold doubles with each step down
 // that did not help, so one misjudged by a change of the view during its windows costs little.
+//
+// The low quality draws at rates of its own (frameRate.ts), each its frames' budget, and also
+// follows a still view: a GPU too slow for even that rate would otherwise run flat out for as long
+// as the scene is watched. A still view only steps down. Its budget is the longer one, so a step up
+// there would turn slow with the next look around and the image would keep changing sharpness.
 
 /** 60 fps, whatever the display's rate. */
 export const BUDGET_MS = 1000 / 60;
-/** Mean frame interval of a window above which the ratio steps down. */
-export const SLOW_MS = BUDGET_MS * 1.1;
-/** Mean frame interval of a window within which it counts toward a step up. */
-export const GOOD_MS = BUDGET_MS * 1.04;
+/** Mean frame interval of a window, as a share of the budget, above which the ratio steps down. */
+export const SLOW_SHARE = 1.1;
+/** Mean frame interval of a window, as a share of the budget, within which it counts toward a step up. */
+export const GOOD_SHARE = 1.04;
 export const WINDOW_MS = 1000;
 /** A longer interval (a hidden tab, a shader compile, a load) restarts the window uncounted. */
 export const HITCH_MS = 250;
 export const STEP = 0.25;
-/** The lowest ratio as a share of the quality's, never below 1. */
+/** The lowest ratio as a share of the quality's, never below 1, unless the quality sets its own. */
 export const MIN_SHARE = 0.6;
 export const RAISE_AFTER_MS = 10_000;
 export const RAISE_AFTER_MAX_MS = 160_000;
 /** A step up that turns slow within this long backs off. */
 export const PROBATION_MS = 4_000;
-/** A step down is kept when the next window's mean is within GOOD_MS or below this share of the slow one's. */
+/** A step down is kept when the next window's mean is within the budget or below this share of the slow one's. */
 export const HELPED_SHARE = 0.9;
 /** How long steps down are held after the first that did not help (doubling after each, to RAISE_AFTER_MAX_MS). */
 export const HOLD_MS = 10_000;
 
-/** The pixel ratios from `max` down by STEP to MIN_SHARE of it (at least 1). */
-export function resolutionLevels(max: number) {
-  const min = Math.max(1, max * MIN_SHARE);
+/** The pixel ratios from `max` down by STEP to `lowest`, else to MIN_SHARE of it (at least 1). */
+export function resolutionLevels(max: number, lowest: number | null = null) {
+  const min = lowest ?? Math.max(1, max * MIN_SHARE);
   const levels = [max];
   for (let ratio = max - STEP; ratio >= min - 1e-6; ratio -= STEP) levels.push(Math.round(ratio * 100) / 100);
   return levels;
@@ -56,6 +61,7 @@ export function createDynamicResolution(max: number) {
   let downFrom = -1;
   let heldUntil = -1;
   let holdFor = HOLD_MS;
+  let budget = BUDGET_MS;
   const restart = () => {
     windowStart = last = -1;
     frames = 0;
@@ -72,9 +78,9 @@ export function createDynamicResolution(max: number) {
     get pixelRatio() {
       return levels[level];
     },
-    /** A new largest ratio (the quality changed): back to it, skipping the window that reallocates. */
-    reset(nextMax: number) {
-      levels = resolutionLevels(nextMax);
+    /** New largest and lowest ratios (the quality changed): back to the largest, skipping the window that reallocates. */
+    reset(nextMax: number, lowest: number | null = null) {
+      levels = resolutionLevels(nextMax, lowest);
       level = 0;
       raiseAfter = RAISE_AFTER_MS;
       holdFor = HOLD_MS;
@@ -93,8 +99,17 @@ export function createDynamicResolution(max: number) {
     pause() {
       restart();
     },
-    /** Each drawn frame's time (requestAnimationFrame's); the new pixel ratio when it changes. */
-    frame(now: number): number | null {
+    /**
+     * Each drawn frame's time (requestAnimationFrame's), the interval it should keep and whether
+     * frames within it may lead to a step up; the new pixel ratio when it changes.
+     */
+    frame(now: number, budgetMs = BUDGET_MS, raise = true): number | null {
+      // Frames of another rate are another window.
+      if (budgetMs !== budget) {
+        budget = budgetMs;
+        goodSince = -1;
+        restart();
+      }
       if (last < 0 || now - last > HITCH_MS) {
         windowStart = last = now;
         frames = 0;
@@ -111,7 +126,7 @@ export function createDynamicResolution(max: number) {
         return null;
       }
       if (downFrom >= 0) {
-        const helped = mean <= GOOD_MS || mean < downFrom * HELPED_SHARE;
+        const helped = mean <= budget * GOOD_SHARE || mean < downFrom * HELPED_SHARE;
         downFrom = -1;
         if (!helped) {
           heldUntil = now + holdFor;
@@ -119,7 +134,7 @@ export function createDynamicResolution(max: number) {
           return change(level - 1, -1);
         }
       }
-      if (mean > SLOW_MS) {
+      if (mean > budget * SLOW_SHARE) {
         goodSince = -1;
         if (raisedAt >= 0 && now - raisedAt < PROBATION_MS) raiseAfter = Math.min(raiseAfter * 2, RAISE_AFTER_MAX_MS);
         raisedAt = -1;
@@ -127,7 +142,7 @@ export function createDynamicResolution(max: number) {
         downFrom = mean;
         return change(level + 1, -1);
       }
-      if (mean > GOOD_MS) {
+      if (!raise || mean > budget * GOOD_SHARE) {
         goodSince = -1;
         return null;
       }

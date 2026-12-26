@@ -66,7 +66,7 @@ test('slow frames step the pixel ratio down and a run within 60 fps tries it bac
   await expect(scene).toHaveAttribute('data-pixel-ratio', '1.25', { timeout: 60_000 });
   // A quality change returns to its ratio at once.
   await chooseSceneSetting(page, '3Dの画質', 'low');
-  await expect(scene).toHaveAttribute('data-pixel-ratio', '1');
+  await expect(scene).toHaveAttribute('data-pixel-ratio', '0.75');
   await chooseSceneSetting(page, '3Dの画質', 'standard');
   await expect(scene).toHaveAttribute('data-pixel-ratio', '1.5');
   expect(errors).toEqual([]);

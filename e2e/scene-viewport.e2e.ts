@@ -46,10 +46,18 @@ test('narrow controls, keyboard look and resize preserve the loaded scene', asyn
       .poll(() =>
         canvas.evaluate((element) => {
           const rendered = element as HTMLCanvasElement;
-          return { width: rendered.width, height: rendered.height };
+          const ratio = Number(rendered.closest<HTMLElement>('.sauna-3d-canvas')!.dataset.pixelRatio);
+          // The light quality draws under one pixel per CSS pixel, stretched to the same size.
+          return [
+            ratio < 1,
+            rendered.width === Math.floor(rendered.clientWidth * ratio),
+            rendered.height === Math.floor(rendered.clientHeight * ratio),
+            rendered.clientWidth,
+            rendered.clientHeight,
+          ];
         }),
       )
-      .toEqual(size);
+      .toEqual([true, true, true, size.width, size.height]);
     expect(await original!.evaluate((element) => element === document.querySelector('.sauna-3d-canvas canvas'))).toBe(
       true,
     );

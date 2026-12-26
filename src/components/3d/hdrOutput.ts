@@ -145,6 +145,7 @@ export function createHdrOutput(renderer: THREE.WebGLRenderer) {
       },
       drain() {},
       setTemporal(_on: boolean) {},
+      setSamples(_samples: number) {},
       resetTemporal() {},
       // No full-screen pass to move or haze the image in.
       look: null,
@@ -158,6 +159,7 @@ export function createHdrOutput(renderer: THREE.WebGLRenderer) {
   // Four samples: two drew about 10% faster but stepped the leaf cards' edges (alpha to coverage,
   // leafCluster.ts) and the deck's lines visibly even at ratio 1.5 (docs/3d-qa/main-msaa/), and
   // at the high quality's ratio 2 kept about 80% of that difference (docs/3d-qa/high-dpr2-msaa/).
+  // The low quality takes two (quality.ts, setSamples).
   // The depth is resolved into its texture only while the steam hazes the view.
   const depth = new THREE.DepthTexture(1, 1);
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: depth });
@@ -231,6 +233,12 @@ export function createHdrOutput(renderer: THREE.WebGLRenderer) {
     setTemporal(on: boolean) {
       if (temporalOn && !on) temporal.release();
       temporalOn = on;
+    },
+    /** The scene pass's samples a pixel; the next draw allocates the target again. */
+    setSamples(samples: number) {
+      if (target.samples === samples) return;
+      target.samples = samples;
+      target.dispose();
     },
     /** Starts the blend over (the image changed other than by turning). */
     resetTemporal() {

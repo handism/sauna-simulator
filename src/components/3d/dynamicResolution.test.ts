@@ -8,6 +8,7 @@ import {
   resolutionLevels,
   WINDOW_MS,
 } from './dynamicResolution';
+import { QUALITY } from './quality';
 
 // Drives frames at a fixed interval for a while (or until the first change); returns every change
 // with its time.
@@ -60,6 +61,10 @@ describe('resolutionLevels', () => {
     expect(resolutionLevels(1)).toEqual([1]);
     // A display ratio between the steps.
     expect(resolutionLevels(1.3)).toEqual([1.3, 1.05]);
+  });
+
+  it("goes below 1 down to a quality's own lowest ratio", () => {
+    expect(resolutionLevels(QUALITY.low.pixelRatio, QUALITY.low.minPixelRatio)).toEqual([0.75, 0.5]);
   });
 });
 
@@ -204,6 +209,62 @@ describe('createDynamicResolution', () => {
     controller = createDynamicResolution(1.5);
     const changes = drive(controller, 0, 8_000, shading(20, 120));
     expect(changes.map(([, ratio]) => ratio)).toEqual([1.25]);
+  });
+
+  describe("at the low quality's rates", () => {
+    const [idle, moving] = [1000 / QUALITY.low.idleFps, 1000 / QUALITY.low.maxFps];
+    const low = () => {
+      const controller = createDynamicResolution(1);
+      controller.reset(QUALITY.low.pixelRatio, QUALITY.low.minPixelRatio);
+      return controller;
+    };
+    // Frames of a constant interval against `budget`; the changes made.
+    const frames = (
+      controller: ReturnType<typeof low>,
+      start: number,
+      duration: number,
+      interval: number,
+      budget: number,
+      raise: boolean,
+    ) => {
+      const changes: number[] = [];
+      for (let now = start; now < start + duration; now += interval) {
+        const ratio = controller.frame(now, budget, raise);
+        if (ratio !== null) changes.push(ratio);
+      }
+      return changes;
+    };
+
+    it('keeps the ratio while a moving view holds 30 fps and a still one 20', () => {
+      const controller = low();
+      expect(frames(controller, 0, 20_000, moving, moving, true)).toEqual([]);
+      expect(frames(controller, 20_000, 20_000, idle, idle, false)).toEqual([]);
+      expect(controller.pixelRatio).toBe(0.75);
+    });
+
+    it('steps a still view down when it misses its rate, and keeps it there', () => {
+      const controller = low();
+      // Half its rate at 0.75, within it at 0.5.
+      const changes = [];
+      for (let now = 0; now < 4 * WINDOW_MS; now += controller.pixelRatio > 0.5 ? 2 * idle : idle)
+        changes.push(controller.frame(now, idle, false));
+      expect(changes.filter((ratio) => ratio !== null)).toEqual([0.5]);
+      // Within the still view's rate: no step up, however long it is watched.
+      expect(frames(controller, 4 * WINDOW_MS, 60_000, idle, idle, false)).toEqual([]);
+      // A moving view within its own shorter interval tries it.
+      expect(frames(controller, 70_000, RAISE_AFTER_MS + 3 * WINDOW_MS, moving, moving, true)).toEqual([0.75]);
+    });
+
+    it('does not judge the frames of one rate against the other', () => {
+      const controller = low();
+      let now = 0;
+      // Half a window still, half a window moving: neither fills a window.
+      for (let i = 0; i < 20; i++) {
+        for (let end = now + WINDOW_MS / 2; now < end; now += idle)
+          expect(controller.frame(now, idle, false)).toBeNull();
+        for (let end = now + WINDOW_MS / 2; now < end; now += moving) expect(controller.frame(now, moving)).toBeNull();
+      }
+    });
   });
 
   it('keeps a step down that is faster though still slow, and undoes one the display interval hides', () => {
