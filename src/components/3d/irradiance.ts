@@ -64,6 +64,11 @@ export function createIrradianceUniforms() {
      * V9 patch seen off the water's bottom, waterBottom.ts). (1, 1, 0, 1) leaves them as baked.
      */
     suiOvercast: { value: new THREE.Vector4(1, 1, 0, 1) },
+    /**
+     * The overcast day's own light outdoors (lighting.ts): x is its share, y the irradiance the
+     * open overcast sky gives an upward face, z the ground's bounce (GROUND_BOUNCE).
+     */
+    suiOvercastSky: { value: new THREE.Vector3(0, 0, GROUND_BOUNCE.grass) },
   };
 }
 export type IrradianceUniforms = ReturnType<typeof createIrradianceUniforms>;
@@ -75,6 +80,9 @@ export interface ProbeFile {
 }
 /** The sub-volume sets of each grid texture, in order. */
 export const KINDS = ['irradiance', 'reflection'] as const;
+/** Texels of one scene's coefficients, and the sub-volumes of a grid's texture, for other readers (rain.ts). */
+export const PROBE_TEXELS = TEXELS;
+export const PROBE_SUBVOLUMES = TEXELS * SCENES.length * KINDS.length;
 
 const isTriple = (value: unknown, integer = false): value is [number, number, number] =>
   Array.isArray(value) &&
@@ -109,6 +117,22 @@ function checkLayout({ header, buffer }: ProbeFile, name: string) {
 
 const gridLayout = (header: IrradianceHeader) =>
   JSON.stringify(header.grids.map(({ name, min, max, resolution }) => [name, min, max, resolution]));
+
+/**
+ * Luminance of the irradiance the open sky alone gives an upward face in the Daylight bake: every
+ * outdoor probe far from the buildings, and the whole upper layer, holds 0.31 to 0.36. The terrace
+ * holds up to 30 times that, nearly all of it from the source's invisible fill lights (the Sky
+ * softbox, the Sunlit courtyard), which a clear day hides under the sun.
+ */
+export const SKY_IRRADIANCE = 0.34;
+/** Share of the open sky's light that a face looking down at grass or at snow receives. */
+export const GROUND_BOUNCE = { grass: 0.25, snow: 0.8 };
+/** The overcast sky's color; slightly blue grey. */
+export const OVERCAST_TINT = [0.92, 0.97, 1.06];
+/** How far the fills still lift a surface under an overcast: the slope over the log of their excess. */
+export const FILL_UNDER_OVERCAST = 0.2;
+/** Share of the bake's own color kept under an overcast: the bounce off the deck and the walls. */
+export const BOUNCE_COLOR = 0.3;
 
 /** The outdoor grids each season rebakes (scripts/bake_irradiance_probes.py --season). */
 export const SEASONAL_GRIDS = ['courtyard', 'outer'] as const;
@@ -299,6 +323,7 @@ uniform vec3 suiIrradianceRes[ ${GRID_NAMES.length} ];
 uniform float suiIrradianceEvening;
 uniform float suiIrradianceNight;
 uniform vec4 suiOvercast;
+uniform vec3 suiOvercastSky;
 
 vec3 suiEvaluateSH( const in highp sampler3D atlas, const in vec2 uv, const in float z, const in float first, const in float slices, const in vec3 n, const in vec3 band ) {
 	float depth = ${(TEXELS * SCENES.length * KINDS.length).toFixed(1)} * slices;
@@ -336,6 +361,18 @@ vec3 suiOvercastLight( const in vec3 light, const in float scale ) {
 	return mix( light, vec3( dot( light, vec3( 0.2126, 0.7152, 0.0722 ) ) ), suiOvercast.z ) * scale;
 }
 
+// The overcast day outdoors. Dimming the clear bake alone kept its fill lights: the terrace and the
+// maple's top glowed while the meadow, lit by the sky only, went black. The light is the overcast
+// sky's instead, the same everywhere, times what the bake tells of the sky's visibility: below the
+// open sky's level (under the trees) that ratio, above it (the fills) hardly more than the sky.
+vec3 suiOvercastDay( const in vec3 baked, const in vec3 dimmed, const in vec3 N ) {
+	float open = mix( suiOvercastSky.z, 1.0, 0.5 + 0.5 * N.y );
+	float seen = dot( baked, vec3( 0.2126, 0.7152, 0.0722 ) ) / ( ${SKY_IRRADIANCE.toFixed(3)} * open );
+	float visible = seen < 1.0 ? seen : 1.0 + ${FILL_UNDER_OVERCAST.toFixed(3)} * log( seen );
+	vec3 bounce = baked / max( dot( baked, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 );
+	return mix( dimmed, mix( vec3( ${OVERCAST_TINT.map((v) => v.toFixed(3)).join(', ')} ), bounce, ${BOUNCE_COLOR.toFixed(3)} ) * ( suiOvercastSky.y * open * visible ), suiOvercastSky.x );
+}
+
 vec3 suiProbes( const in vec3 P, const in vec3 N, const in vec3 D, const in vec3 band, const in bool interior, const in bool underwater, const in float kind ) {
 	if ( interior ) return suiOvercastLight( suiGridSH( suiProbeRoom, suiIrradianceMin[ 0 ], suiIrradianceMax[ 0 ], suiIrradianceRes[ 0 ], P, N, 0.5, D, band, kind, 0 ), suiOvercast.y );
 	if ( underwater ) return suiOvercastLight( suiGridSH( suiProbeWater, suiIrradianceMin[ 3 ], suiIrradianceMax[ 3 ], suiIrradianceRes[ 3 ], P, N, 0.0, D, band, kind, 3 ), suiOvercast.x );
@@ -346,7 +383,9 @@ vec3 suiProbes( const in vec3 P, const in vec3 N, const in vec3 D, const in vec3
 	vec3 result = vec3( 0.0 );
 	if ( weight > 0.0 ) result += weight * suiGridSH( suiProbeCourtyard, lo, hi, suiIrradianceRes[ 1 ], P, N, 0.5, D, band, kind, 1 );
 	if ( weight < 1.0 ) result += ( 1.0 - weight ) * suiGridSH( suiProbeOuter, suiIrradianceMin[ 2 ], suiIrradianceMax[ 2 ], suiIrradianceRes[ 2 ], P, N, 0.5, D, band, kind, 2 );
-	return suiOvercastLight( result, suiOvercast.x );
+	vec3 dimmed = suiOvercastLight( result, suiOvercast.x );
+	// The reflection bake holds none of those fills: it is only dimmed.
+	return kind < 0.5 && suiOvercastSky.x > 0.0 ? suiOvercastDay( result, dimmed, N ) : dimmed;
 }
 
 // The water probes' irradiance onto an upward face, from the constant and linear terms only (two of

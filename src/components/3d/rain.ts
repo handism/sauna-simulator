@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { IRRADIANCE_PARS, PROBE_SUBVOLUMES, PROBE_TEXELS, type IrradianceUniforms } from './irradiance';
 import { INTERIOR_BOX, WATER_BOX } from './interiorLights';
 
 // Falling rain and snow around the camera, in a box that follows the camera and wraps, so the
@@ -25,6 +26,8 @@ interface Fall {
   opacity: number;
   /** Radiance against the overcast sky's (a flake is whiter than a drop). */
   brightness: number;
+  /** Share it shows of the light around it at dusk and night (a drop mostly shows what is behind it). */
+  lit: number;
 }
 
 export const FALLS: Record<Precipitation, Fall> = {
@@ -37,6 +40,7 @@ export const FALLS: Record<Precipitation, Fall> = {
     size: 0.003,
     opacity: 0.6,
     brightness: 1,
+    lit: 0.12,
   },
   snow: {
     count: 20000,
@@ -47,6 +51,7 @@ export const FALLS: Record<Precipitation, Fall> = {
     size: 0.02,
     opacity: 0.9,
     brightness: 1.8,
+    lit: 0.5,
   },
 };
 export const RAIN_DROPS = FALLS.rain.count;
@@ -59,6 +64,12 @@ export const RAIN_SPEED = FALLS.rain.speed;
 const STREAK_SECONDS = 0.045;
 /** Margin of the sauna room's roof beyond its walls (m). */
 const EAVES = 0.3;
+
+/**
+ * What a flake or drop returns of the lamp's light, whichever side it is seen from (it scatters and
+ * passes most of it), over π.
+ */
+const LAMP_SHARE = 0.9 / Math.PI;
 
 const f = (value: number) => value.toFixed(6);
 
@@ -97,6 +108,31 @@ export function rainReaches(x: number, z: number) {
 
 function vertexShader(fall: Fall, snow: boolean) {
   return /* glsl */ `
+#include <common>
+${IRRADIANCE_PARS}
+uniform vec3 suiRainLamp;
+uniform vec3 suiRainLampPosition;
+uniform vec3 suiRainLampDirection;
+varying vec3 vSuiRainGlow;
+// The light around P at dusk and night: the baked probes' mean radiance (their constant term, of the
+// courtyard grid only) and the terrace's lamp. The overcast sky's radiance alone left the flakes
+// darker than the lit wall behind them, like specks of soot. By day that radiance is enough, and the
+// Daylight bake holds the fill lights an overcast has not (irradiance.ts), so it takes no part.
+vec3 suiRainLight( const in vec3 P ) {
+	if ( suiIrradianceEvening <= 0.0 ) return vec3( 0.0 );
+	vec3 lo = suiIrradianceMin[ 1 ], hi = suiIrradianceMax[ 1 ], res = suiIrradianceRes[ 1 ];
+	vec3 uvw = ( clamp( ( P - lo ) / ( hi - lo ), 0.0, 1.0 ) * ( res - 1.0 ) + 0.5 ) / res;
+	float slices = res.z + 2.0;
+	float z = uvw.z * res.z + 1.0;
+	float depth = ${f(PROBE_SUBVOLUMES)} * slices;
+	vec3 evening = textureLod( suiProbeCourtyard, vec3( uvw.xy, ( z + ${f(PROBE_TEXELS)} * slices ) / depth ), 0.0 ).xyz * suiSeasonGain( 1, 1, 0.0 );
+	vec3 night = textureLod( suiProbeCourtyard, vec3( uvw.xy, ( z + ${f(2 * PROBE_TEXELS)} * slices ) / depth ), 0.0 ).xyz * suiSeasonGain( 1, 2, 0.0 );
+	vec2 inside = min( P.xz - lo.xz, hi.xz - P.xz );
+	vec3 light = ( evening * ( suiIrradianceEvening - suiIrradianceNight ) + night * suiIrradianceNight ) * ( 0.282095 * smoothstep( -1.5, 1.5, min( inside.x, inside.y ) ) );
+	vec3 toLamp = suiRainLampPosition - P;
+	float square = max( dot( toLamp, toLamp ), 0.25 );
+	return light + suiRainLamp * ( ${f(LAMP_SHARE)} * saturate( - dot( toLamp, suiRainLampDirection ) / sqrt( square ) ) / square );
+}
 attribute vec4 seed;
 attribute vec2 corner;
 uniform float suiRainTime;
@@ -107,6 +143,7 @@ varying float vSuiRainAlpha;
 varying vec2 vSuiRainCorner;
 varying vec3 vSuiRainWorld;
 void main() {
+	vSuiRainGlow = vec3( 0.0 );
 	vSuiRainCorner = corner;
 	vSuiRainAlpha = 0.0;
 	// A share of the drops falls at a partial amount; the rest leave the clip volume.
@@ -117,6 +154,7 @@ void main() {
 	vec3 wind = vec3( ${f(fall.wind[0])}, 0.0, ${f(fall.wind[1])} );
 	vec3 head = vec3( xz.x, ${f(RAIN_BOTTOM)} + fall * ${f(RAIN_HEIGHT)}, xz.y ) - wind * ( fall * ${f(RAIN_HEIGHT / fall.speed)} );
 	if ( head.x > ${f(INTERIOR_BOX.min.x - EAVES)} && head.x < ${f(INTERIOR_BOX.max.x + EAVES)} && head.z > ${f(INTERIOR_BOX.min.z - EAVES)} && head.z < ${f(INTERIOR_BOX.max.z + EAVES)} ) return;
+	vSuiRainGlow = ${f(fall.lit)} * suiRainLight( head );
 	float fade = 1.0 - smoothstep( ${f(RAIN_SPAN * 0.32)}, ${f(RAIN_SPAN * 0.5)}, length( head.xz - suiRainCenter ) );
 ${
   snow
@@ -155,6 +193,7 @@ ${
 function fragmentShader(fall: Fall, snow: boolean) {
   return /* glsl */ `
 uniform vec3 suiRainColor;
+varying vec3 vSuiRainGlow;
 varying float vSuiRainAlpha;
 varying vec2 vSuiRainCorner;
 varying vec3 vSuiRainWorld;
@@ -167,7 +206,7 @@ ${
 	float shape = 1.0 - smoothstep( 0.35, 1.0, length( vec2( vSuiRainCorner.x, vSuiRainCorner.y * 2.0 - 1.0 ) ) );`
     : `	float shape = ( 1.0 - abs( vSuiRainCorner.x ) ) * smoothstep( 0.0, 0.25, vSuiRainCorner.y ) * ( 1.0 - smoothstep( 0.6, 1.0, vSuiRainCorner.y ) );`
 }
-	gl_FragColor = vec4( suiRainColor * ${f(fall.brightness)}, vSuiRainAlpha * shape );
+	gl_FragColor = vec4( suiRainColor * ${f(fall.brightness)} + vSuiRainGlow, vSuiRainAlpha * shape );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
 }`;
@@ -178,7 +217,7 @@ ${
  * radiance of the overcast sky and the time (still with reduced motion). It is visible until the
  * first `update`, so the scene's compile includes its program.
  */
-export function createRain(kind: Precipitation = 'rain') {
+export function createRain(kind: Precipitation, irradiance: IrradianceUniforms, lamp: THREE.SpotLight) {
   const fall = FALLS[kind];
   const snow = kind === 'snow';
   const count = fall.count;
@@ -217,10 +256,15 @@ export function createRain(kind: Precipitation = 'rain') {
     suiRainCenter: { value: new THREE.Vector2() },
     suiRainViewport: { value: 1 },
     suiRainColor: { value: new THREE.Color() },
+    suiRainLamp: { value: new THREE.Color() },
+    suiRainLampPosition: { value: lamp.position },
+    suiRainLampDirection: { value: lamp.target.position.clone().sub(lamp.position).normalize() },
   };
   const material = new THREE.ShaderMaterial({
     name: kind,
-    uniforms,
+    defines: { SUI_IRRADIANCE: '' },
+    // The probes' uniforms are the scene's own objects: they follow the time of day and the season.
+    uniforms: { ...irradiance, ...uniforms },
     vertexShader: vertexShader(fall, snow),
     fragmentShader: fragmentShader(fall, snow),
     transparent: true,
@@ -244,6 +288,7 @@ export function createRain(kind: Precipitation = 'rain') {
       mesh.visible = amount > 0;
       uniforms.suiRainAmount.value = amount;
       uniforms.suiRainColor.value.copy(color);
+      uniforms.suiRainLamp.value.copy(lamp.color).multiplyScalar(lamp.visible ? lamp.intensity : 0);
       uniforms.suiRainCenter.value.set(camera.position.x, camera.position.z);
       uniforms.suiRainTime.value = seconds;
     },

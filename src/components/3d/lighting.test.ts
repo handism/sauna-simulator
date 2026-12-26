@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { GROUND_BOUNCE } from './irradiance';
 import {
   AUTO_SECONDS_PER_SCENE,
   AUTO_TRANSITION_SECONDS,
@@ -7,6 +8,7 @@ import {
   CLEAR_DAY_SUN,
   createLighting,
   DRY_ONLY,
+  OVERCAST_DAY_IRRADIANCE,
   RAIN_EXPOSURE,
   RAIN_PROBES,
   RAIN_SKY,
@@ -172,13 +174,27 @@ describe('Rain', () => {
     expect(lounge.intensity).toBe(0);
     expect(lighting.irradiance.suiOvercast.value.x).toBeCloseTo(RAIN_PROBES[0]);
     expect(lighting.irradiance.suiOvercast.value.w).toBe(0);
+    expect(lighting.irradiance.suiOvercastSky.value.toArray()).toEqual([
+      1,
+      OVERCAST_DAY_IRRADIANCE,
+      GROUND_BOUNCE.grass,
+    ]);
     expect(renderer.toneMappingExposure).toBeCloseTo(2 ** (0.15 + RAIN_EXPOSURE[0]));
     expect(sky.material.uniforms.suiSkyRain.value).toBe(1);
     expect(lighting.overcast.g).toBeCloseTo(RAIN_SKY[0] * 0.97);
-    // At night the overcast follows the night's scale.
+    // At night the overcast follows the night's scale, and the lamps' baked light stays.
     lighting.update(2, 0, true, 1);
+    expect(lighting.irradiance.suiOvercastSky.value.x).toBe(0);
     expect(lighting.overcast.g).toBeCloseTo(RAIN_SKY[2] * 0.97);
     expect(renderer.toneMappingExposure).toBeCloseTo(2 ** (0.9 + RAIN_EXPOSURE[2]));
+  });
+  it('leaves the clear day as baked, and lets lying snow throw the overcast light back', () => {
+    const lighting = createLighting(new THREE.Scene(), { toneMappingExposure: 1 } as THREE.WebGLRenderer);
+    lighting.update(0, 0, true, 0, 0, 1);
+    expect(lighting.irradiance.suiOvercastSky.value.x).toBe(0);
+    lighting.update(0, 0, true, 0, 1, 1);
+    expect(lighting.irradiance.suiOvercastSky.value.x).toBe(1);
+    expect(lighting.irradiance.suiOvercastSky.value.z).toBe(GROUND_BOUNCE.snow);
   });
   it('gives the snow the same overcast, held through a change between rain and snow', () => {
     const scene = new THREE.Scene();
