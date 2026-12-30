@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GRASS_SWAY } from './breeze';
 
 // The meadow around the deck was the moss terrain's smooth surface alone: color patches but no
 // height, so a few meters out it read as a painted slope. Short bent blades in small tufts stand
@@ -191,7 +192,8 @@ interface Blade {
 }
 
 /**
- * Collects blades into one non-indexed geometry with position, normal and color. Three triangles
+ * Collects blades into one non-indexed geometry with position, normal, color and reach in the breeze
+ * (breeze.ts `suiSway`: none at the root, by the square of the way up). Three triangles
  * each: two tapered sections and a tip; or one (`Blade.single`). Normals lean mostly up (with `SUI_CROWN_NORMAL`, not turned
  * to the viewer), so a blade seen from behind is lit as the ground it grows from instead of going dark.
  */
@@ -199,6 +201,7 @@ function bladeWriter() {
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
+  const sway: number[] = [];
   const face = new THREE.Vector3();
   const across = new THREE.Vector3();
   const along = new THREE.Vector3();
@@ -233,6 +236,8 @@ function bladeWriter() {
         positions.push(...corners[v]);
         normals.push(face.x, face.y, face.z);
         colors.push(...shade(levels[v]));
+        const reach = height * levels[v] ** 2;
+        sway.push(GRASS_SWAY.reach * reach, GRASS_SWAY.flutter * reach);
       }
       blades++;
     },
@@ -242,6 +247,7 @@ function bladeWriter() {
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geometry.setAttribute('suiSway', new THREE.Float32BufferAttribute(sway, 2));
       geometry.computeBoundingSphere();
       return { geometry, blades };
     },

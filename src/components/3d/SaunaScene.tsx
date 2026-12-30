@@ -52,6 +52,7 @@ import { applyWaterline } from './waterline';
 import { applyPoolTiles } from './poolTiles';
 import { applyWaterBottom } from './waterBottom';
 import { createHdrOutput, createRenderer, type RenderStats } from './hdrOutput';
+import { createBreeze } from './breeze';
 import { createDepthPrepass } from './depthPrepass';
 import { createMirrorUniforms, createPlanarReflection, type PlanarReflection } from './planarReflection';
 import { createShadowMask } from './shadowMask';
@@ -227,9 +228,11 @@ export default function SaunaScene({
     // Transparent surfaces blend in scene-linear light, tone mapped once (hdrOutput.ts).
     const output = createHdrOutput(renderer);
     const waterTime = { value: 0 };
-    const prepass = createDepthPrepass(waterTime);
+    // The garden's plants sway (breeze.ts), in every pass that draws them.
+    const breeze = createBreeze();
+    const prepass = createDepthPrepass(waterTime, breeze.uniform);
     // The lit pass reads its shadows from a half-resolution mask (needs the float targets of HDR output).
-    const shadowMask = output.hdr ? createShadowMask(renderer, waterTime) : null;
+    const shadowMask = output.hdr ? createShadowMask(renderer, waterTime, breeze.uniform) : null;
     // The quality drawn, which trails the chosen one while its programs compile.
     let applied = qualityRef.current;
     const masked = () => shadowMask !== null && QUALITY[applied].shadowSize > 0;
@@ -490,6 +493,7 @@ export default function SaunaScene({
         // After every material change: the mirrored images copy the finished materials.
         const sideImages = addSideImages(gltf.scene, definition.water.center[1], waterEffects.time);
         setData('sideImageMeshes', String(sideImages.meshes));
+        count('breezeMeshes', breeze.add(gltf.scene));
         count('prepassMeshes', prepass.add(gltf.scene));
         count('shadowMaskMeshes', shadowMask?.add(gltf.scene) ?? 0);
         setData('sideImageTriangles', String(sideImages.triangles));
@@ -834,6 +838,7 @@ export default function SaunaScene({
             // Shown in winter by the seasons (prepare adds them).
             setData('winterTwigCards', String(addWinterTwigs(woodland, [INTERIOR_BOX, COURTYARD_BOX])));
             if (prepare(woodland)) throw Error('Garden under water');
+            count('breezeMeshes', breeze.add(woodland));
             count('prepassMeshes', prepass.add(woodland));
             count('shadowMaskMeshes', shadowMask?.add(woodland) ?? 0);
             // Not extended by a warmup started over; the body keeps drawing past it.
@@ -976,6 +981,7 @@ export default function SaunaScene({
             );
             setData('heatShimmer', shimmer.toFixed(1));
           }
+          breeze.update(now / 1000, delta, reducedMotion.matches);
           waterEffects.update(now / 1000, reducedMotion.matches, lighting.rain);
           const fallTime = reducedMotion.matches ? 0 : now / 1000;
           rain.update(lighting.rain, lighting.overcast, camera, fallTime);
