@@ -87,7 +87,7 @@ describe('garden accents', () => {
     disposeTree(root);
   });
 
-  it('removes flowers in winter and freezes grass under reduced motion without allocating new geometry', () => {
+  it('removes flowers in winter and freezes the stream under reduced motion without allocating new geometry', () => {
     const { root, details } = garden();
     const flowers = root.getObjectByName('Garden seasonal flowers') as THREE.Mesh;
     const grass = root.getObjectByName('Garden grasses 0') as THREE.Mesh;
@@ -105,15 +105,12 @@ describe('garden accents', () => {
     details.update(2, 'summer', 0, 'clear', false);
     expect(shader.uniforms.gardenTime.value).toBe(2);
     expect(stream.castShadow).toBe(false);
-    expect(grass.rotation.z).not.toBe(0);
     expect(flowers.visible).toBe(true);
     details.update(9, 'winter', 2, 'snow', true);
     expect(shader.uniforms.gardenTime.value).toBe(0);
     expect(flowers.visible).toBe(false);
-    expect(grass.rotation.z).toBe(0);
     details.update(18, 'spring', 0, 'clear', true);
     expect(flowers.visible).toBe(true);
-    expect(grass.rotation.z).toBe(0);
     expect(grass.geometry).toBe(geometry);
     disposeTree(root);
   });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BREEZE_DEFINE } from './breeze';
 import { ALPHA_MAP, ALPHA_TEST, LEAF_ALPHA_MAP, LEAF_COVERAGE_GLSL } from './leafCluster';
 import { refractedDepthMaterial } from './refraction';
 
@@ -17,6 +18,18 @@ import { refractedDepthMaterial } from './refraction';
 // sample behind an edge it covers partly is hidden.
 
 export const PREPASS_LAYER = 4;
+
+// A plant's copy moves in the breeze as its lit material does (breeze.ts).
+function moveInBreeze(copy: THREE.MeshBasicMaterial, breeze: { value: THREE.Vector2 }) {
+  copy.defines = { ...copy.defines, [BREEZE_DEFINE]: '' };
+  const previous = copy.onBeforeCompile;
+  copy.onBeforeCompile = (shader, renderer) => {
+    previous.call(copy, shader, renderer);
+    shader.uniforms.suiBreeze = breeze;
+  };
+  return copy;
+}
+const inBreeze = (material: THREE.Material) => material.defines?.[BREEZE_DEFINE] !== undefined;
 
 // Pushed back a little, so the lit pass's own fragments pass the less-or-equal test whatever the
 // small differences of the two programs' vertex arithmetic, while nearer surfaces still hide farther.
@@ -81,24 +94,29 @@ export function takesPrepassDepth(material: THREE.Material) {
   );
 }
 
-export function createDepthPrepass(waterTime = { value: 0 }) {
+export function createDepthPrepass(waterTime = { value: 0 }, breeze = { value: new THREE.Vector2() }) {
   const materials = new Map<string, THREE.MeshBasicMaterial>();
   const hidden = new THREE.MeshBasicMaterial({ visible: false });
   const cutouts = new Map<THREE.Material, THREE.MeshBasicMaterial>();
   const materialFor = (material: THREE.Material) => {
     const alphaMap = cutoutOf(material);
     if (alphaMap) {
-      if (!cutouts.has(material))
-        cutouts.set(material, cutoutDepthMaterial(material as THREE.MeshStandardMaterial, alphaMap));
+      if (!cutouts.has(material)) {
+        const copy = cutoutDepthMaterial(material as THREE.MeshStandardMaterial, alphaMap);
+        cutouts.set(material, inBreeze(material) ? moveInBreeze(copy, breeze) : copy);
+      }
       return cutouts.get(material)!;
     }
     const level = (material as { defines?: Record<string, unknown> }).defines?.SUI_REFRACTION;
-    const key = `${material.side}|${level ?? ''}`;
+    const moves = inBreeze(material);
+    const key = `${material.side}|${level ?? ''}|${moves}`;
     if (!materials.has(key))
       materials.set(
         key,
         level === undefined
-          ? depthMaterial(material.side)
+          ? moves
+            ? moveInBreeze(depthMaterial(material.side), breeze)
+            : depthMaterial(material.side)
           : refractedDepthMaterial(String(level), material.side, waterTime),
       );
     return materials.get(key)!;

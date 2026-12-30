@@ -433,7 +433,7 @@ export function addGardenDetails(root: THREE.Object3D) {
   // Distant forest between the woodland and the ridges, in the same air (farForest.ts).
   const farForest = createFarForest(hazeColor, airGlow);
   group.add(farForest.mesh);
-  const movingGrass: THREE.Mesh[] = [];
+  const clumps: THREE.Mesh[] = [];
   for (const [index, [x, z]] of patches.entries()) {
     const positions: number[] = [];
     const colors: number[] = [];
@@ -480,7 +480,7 @@ export function addGardenDetails(root: THREE.Object3D) {
     const mesh = new THREE.Mesh(geo, grass);
     mesh.position.set(x + 0.9, floor(x + 0.9, z - 0.6), z - 0.6);
     mesh.name = `Garden grasses ${index}`;
-    movingGrass.push(mesh);
+    clumps.push(mesh);
     group.add(mesh);
   }
   // The lamps' glowing drums, one mesh for all lanterns (one draw).
@@ -728,7 +728,7 @@ export function addGardenDetails(root: THREE.Object3D) {
       // left its mirror pipeline to the first frame that shows it. Small clumps; little is lost.
       if (grass.defines) delete grass.defines[LEAF_TRANSMIT_DEFINE];
       grass.needsUpdate = true;
-      for (const mesh of [...hills, farForest.mesh, stream, shade, pool, ...movingGrass, lamps, meadowMesh, tuftMesh])
+      for (const mesh of [...hills, farForest.mesh, stream, shade, pool, ...clumps, lamps, meadowMesh, tuftMesh])
         mesh.castShadow = false;
       for (const mesh of [...hills, farForest.mesh, shade, pool]) mesh.receiveShadow = false;
       for (const butterfly of butterflies)
@@ -786,8 +786,6 @@ export function addGardenDetails(root: THREE.Object3D) {
       if (overcast) forestLight.lerp(overcastAir.copy(overcast).multiplyScalar(FOREST_OVERCAST), cover);
       // The sun's share of the crowns' shading: the day's weight under a clear sky.
       farForest.update(season, forestLight, Math.max(0, 1 - timeOfDay) * (1 - cover));
-      for (const [i, mesh] of movingGrass.entries())
-        mesh.rotation.z = Math.sin(time * 0.8 + i * 1.7) * (reducedMotion ? 0 : 0.025);
       butterflyFlock.update(
         time,
         !reducedMotion && weather === 'clear' && (season === 'spring' || season === 'summer') && timeOfDay < 0.6,

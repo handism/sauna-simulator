@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TURNS_TO_VIEWER } from './crownNormals';
 import './softShadows';
+import { BREEZE_DEFINE } from './breeze';
 import { cutoutOf, PREPASS_LAYER, takesPrepassDepth } from './depthPrepass';
 import { LEAF_COVERAGE_GLSL } from './leafCluster';
 import { mayDiscardGlsl } from './refraction';
@@ -53,6 +54,7 @@ const FACING_MIN = -0.25;
 const vertexShader = /* glsl */ `
 #include <common>
 #include <shadowmap_pars_vertex>
+#include <clipping_planes_pars_vertex>
 varying vec3 vViewPosition;
 varying vec3 vSuiNormal;
 #ifdef SUI_CUTOUT
@@ -67,6 +69,7 @@ void main() {
 	#include <defaultnormal_vertex>
 	#include <begin_vertex>
 	#include <project_vertex>
+	#include <logdepthbuf_vertex>
 	#include <worldpos_vertex>
 	#include <shadowmap_vertex>
 	vViewPosition = - mvPosition.xyz;
@@ -254,7 +257,13 @@ if (!THREE.ShaderChunk.lights_fragment_begin.includes('SUI_MASKED')) {
 }
 
 /** The mask material of a lit material with `side`, refracted under the water at `level` (the define's string). */
-function maskMaterial(side: THREE.Side, level?: string, waterBottom = false, cutout?: THREE.MeshStandardMaterial) {
+function maskMaterial(
+  side: THREE.Side,
+  level?: string,
+  waterBottom = false,
+  cutout?: THREE.MeshStandardMaterial,
+  moves = false,
+) {
   // Cut-out materials are not refracted (cutoutOf).
   // The true world position, which the vertex stage keeps in vViewPosition.
   const discard = cutout
@@ -279,6 +288,7 @@ function maskMaterial(side: THREE.Side, level?: string, waterBottom = false, cut
     // project_vertex refracts; the floor's spot shadow coordinates move to the paths' exits.
     defines: {
       ...(level === undefined ? {} : { SUI_REFRACTION: level, ...(waterBottom ? { SUI_WATER_BOTTOM: '' } : {}) }),
+      ...(moves ? { [BREEZE_DEFINE]: '' } : {}),
       ...(cutout ? { SUI_CUTOUT: '' } : {}),
       ...(cutout?.defines?.SUI_CROWN_NORMAL === undefined ? {} : { SUI_CROWN_NORMAL: '' }),
     },
@@ -294,7 +304,11 @@ export function takesShadowMask(material: THREE.Material) {
 
 export type MaskPass = 'main' | 'mirror';
 
-export function createShadowMask(renderer: THREE.WebGLRenderer, waterTime = { value: 0 }) {
+export function createShadowMask(
+  renderer: THREE.WebGLRenderer,
+  waterTime = { value: 0 },
+  breeze = { value: new THREE.Vector2() },
+) {
   // One target per pass, so the mirror's smaller one is not reallocated every frame.
   const targets = new Map<MaskPass, THREE.WebGLRenderTarget>();
   const targetFor = (pass: MaskPass) => {
@@ -318,17 +332,22 @@ export function createShadowMask(renderer: THREE.WebGLRenderer, waterTime = { va
   const materials = new Map<string, THREE.ShaderMaterial>();
   const cutouts = new Map<THREE.Material, THREE.ShaderMaterial>();
   const materialFor = (material: THREE.Material) => {
+    const moves = material.defines?.[BREEZE_DEFINE] !== undefined;
     if (cutoutOf(material)) {
-      if (!cutouts.has(material))
-        cutouts.set(material, maskMaterial(material.side, undefined, false, material as THREE.MeshStandardMaterial));
+      if (!cutouts.has(material)) {
+        const mask = maskMaterial(material.side, undefined, false, material as THREE.MeshStandardMaterial, moves);
+        if (moves) mask.uniforms.suiBreeze = breeze;
+        cutouts.set(material, mask);
+      }
       return cutouts.get(material)!;
     }
     const defines = (material as { defines?: Record<string, unknown> }).defines;
     const level = defines?.SUI_REFRACTION === undefined ? undefined : String(defines.SUI_REFRACTION);
     const waterBottom = level !== undefined && defines?.SUI_WATER_BOTTOM !== undefined;
-    const key = `${material.side}|${level ?? ''}|${waterBottom}`;
+    const key = `${material.side}|${level ?? ''}|${waterBottom}|${moves}`;
     if (!materials.has(key)) {
-      const mask = maskMaterial(material.side, level, waterBottom);
+      const mask = maskMaterial(material.side, level, waterBottom, undefined, moves);
+      if (moves) mask.uniforms.suiBreeze = breeze;
       if (level !== undefined) mask.uniforms.suiWaterTime = waterTime;
       materials.set(key, mask);
     }
